@@ -21,7 +21,7 @@ struct LogEntry: Identifiable {
 @MainActor
 @Observable
 final class WorkspaceModel {
-    private let connection: SSHConnection
+    private let connection: any CommandRunner
     var blocks: [Block] = [Block(kind: .containerList)]
     var containers: [String] = []
     var log: [LogEntry] = []
@@ -29,7 +29,7 @@ final class WorkspaceModel {
 
     private var runTask: Task<Void, Never>?
 
-    init(connection: SSHConnection) {
+    init(connection: any CommandRunner) {
         self.connection = connection
     }
 

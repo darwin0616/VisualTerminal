@@ -38,7 +38,7 @@ final class SessionModel {
     var password = ""
     var errorMessage: String?
     var pendingHostKey: HostKeyInfo?
-    var connection: SSHConnection?
+    var connection: (any CommandRunner)?
     var recentServers: [RecentServer] = []
 
     private var hostKeyContinuation: CheckedContinuation<Bool, Never>?
@@ -88,6 +88,13 @@ final class SessionModel {
             state = .disconnected
             errorMessage = error.localizedDescription
         }
+    }
+
+    func connectLocal() {
+        guard state != .connecting else { return }
+        connection = LocalShell()
+        errorMessage = nil
+        state = .connected
     }
 
     func answerHostKey(trust: Bool) {

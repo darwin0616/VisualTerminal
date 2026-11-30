@@ -1,12 +1,12 @@
 # VisualTerminal
 
-給終端機新手用的 Mac app：**不用背指令、不用逐字敲打**，用點選拼塊的方式組出指令，透過 SSH 在遠端伺服器執行。
+給終端機新手用的 Mac app：**不用背指令、不用逐字敲打**，用點選拼塊的方式組出指令，透過 SSH 在遠端伺服器執行，或直接在這台 Mac 的 zsh 執行。
 
 - 不需要 AI 助手：拼塊組出來的指令是確定的，看得到、可以學。
 - 先從 SSH 登入開始，接著是 docker 拼塊（查看容器），再用管線拼塊串接 `grep`、`cat`、`sed`… 擷取需要的資訊。
 - 擷取到的結果可以：留在畫面上的輸出紀錄、存成 app 內的筆記、存回遠端伺服器的檔案（需確認）、把拼好的指令存起來下次一鍵執行。
 
-> 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（10 種拼塊、管線、輸出紀錄）。
+> 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（10 種拼塊、管線、輸出紀錄）、「這台 Mac」（本機 zsh）。
 
 ## 開發環境
 
@@ -36,12 +36,16 @@ VisualTerminal/
 ├── Package.swift
 ├── Sources/
 │   ├── VisualTerminalCore/     SSH 核心（Claude 撰寫）
+│   │   ├── CommandRunner.swift   「執行一行指令」的共同介面（SSH 與本機）
 │   │   ├── SSHConnection.swift   連線、密碼登入、執行指令、即時輸出
+│   │   ├── LocalShell.swift      在這台 Mac 用 zsh（登入 shell）執行，停止時結束整條管線
 │   │   ├── KnownHosts.swift      伺服器指紋紀錄（第一次確認、之後比對）
 │   │   └── ShellQuote.swift      使用者輸入的引號處理，避免遠端指令注入
 │   ├── vt-probe/               指令列工具：測試 SSH 核心
-│   └── vt-model-probe/         指令列工具：拿 App 的 SessionModel 對真實伺服器驗證
-├── Tests/VisualTerminalCoreTests/  引號處理與指紋紀錄的單元測試
+│   ├── vt-model-probe/         指令列工具：拿 App 的 SessionModel 對真實伺服器驗證
+│   ├── vt-blocks-probe/        指令列工具：驗證 App 的拼塊指令組裝與工作區
+│   └── vt-local-probe/         指令列工具：驗證「這台 Mac」在本機 zsh 執行
+├── Tests/VisualTerminalCoreTests/  引號處理、指紋紀錄、本機 shell 的單元測試
 ├── App/                        Mac app（畫面由 inkling 撰寫）
 │   ├── project.yml
 │   └── VisualTerminal/
@@ -73,6 +77,7 @@ xcodebuild -project VisualTerminal.xcodeproj -scheme VisualTerminal -destination
 
 - **伺服器指紋**：第一次連線顯示 SHA256 指紋請使用者確認並記住；之後指紋不同就中止連線，避免連到冒充的伺服器。紀錄在 `~/Library/Application Support/VisualTerminal/known_hosts.json`。
 - **密碼**：不寫入任何檔案或 UserDefaults；「最近的伺服器」只記主機、Port、帳號。
+- **這台 Mac**：用 `/bin/zsh -l -c` 在家目錄執行，和 SSH 共用同一套 ShellQuote 引號處理；app 沒有沙盒（需要執行任意指令），因此無法上架 Mac App Store。
 - **指令注入**：拼塊裡使用者輸入的文字一律經過 `ShellQuote.quote`，單元測試用 20 種刁鑽字串（`; rm -rf ~`、`$(…)`、反引號、引號…）交給真正的 shell 驗證，還原後都與原字串相同。
 
 ## 開發分工與 inkling 評測
@@ -90,3 +95,4 @@ xcodebuild -project VisualTerminal.xcodeproj -scheme VisualTerminal -destination
 |---|---|---|---|---|---|---|---|
 | 01 | **SSH 登入畫面**：連線表單（主機、Port、帳號、密碼）、第一次連線的指紋確認對話框（暫停等待使用者回答）、錯誤訊息、最近的伺服器（不存密碼）、連線後的 `uname -a` 測試畫面 | 程式碼逐行審查（10 項需求）；UI 自動化實際操作並截圖；接上真實 SSH 伺服器實測 12 項：指紋確認／取消／記住、密碼錯誤、成功連線、清空密碼、最近伺服器、執行指令、中斷、重開仍記得、不存密碼、連不到主機 | 3 輪（2 個小錯誤） | **12/12**；實機操作另發現 3 個介面問題（全形輸入、Port 千分位、Optional 顯示） | 0 次 | 約 12 分鐘 | [01-ssh-login.md](evaluation/01-ssh-login.md) |
 | 02 | **docker 拼塊工作區**：10 種拼塊（容器清單、容器日誌、讀取檔案、搜尋、取代、前幾行、後幾行、計算行數、排序、去除重複）、管線編輯、指令預覽、執行與停止、終端機風格的輸出紀錄；修正 01 的 3 個問題 | 指令逐字比對 26 項（含跳脫與參數不完整）；在測試伺服器上實際執行 7 項（含惡意字串注入、sed 特殊字元、stderr）；工作區模型 8 項（執行、停止、20 萬字截斷）；舊問題修正審查；UI 自動化操作並截圖 | 程式一次成功（工具誤抽片段、Ollama 記憶體不足導致迴圈中斷，改手動驗證） | 邏輯 **51/51**；實機另發現漏做「中斷連線」、Tab 欄位黏在一起 | 0 次 | 第 0 輪約 19 分鐘 | [02-docker-blocks.md](evaluation/02-docker-blocks.md) |
+| 03 | **這台 Mac**（修改既有檔案）：連線畫面加「這台 Mac」選項、`connectLocal()`、工作區改用共同介面 `CommandRunner`、補上「已連線／中斷連線」工具列 | diff 逐行審查；UI 自動化操作並截圖；本機 zsh 實測 19 項（狀態、不動到最近伺服器與表單、BSD sed/wc、注入、本機 docker、停止時結束整條管線、stderr）；SSH 回歸測試（01 全過、02 51/51） | **1 輪**（一次成功） | **19/19**，SSH 回歸全過；實機發現工具列和標題列重疊（中斷連線點不到），回饋後修好，UI 測試通過 | 1 次 | 約 9 分鐘（6 分 20 秒＋修正 2 分 40 秒） | [03-local-mac.md](evaluation/03-local-mac.md) |

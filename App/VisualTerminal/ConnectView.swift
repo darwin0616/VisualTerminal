@@ -43,6 +43,25 @@ struct ConnectView: View {
             .disabled(!session.canConnect)
             .keyboardShortcut(.return, modifiers: [])
 
+            VStack(alignment: .leading, spacing: 6) {
+                Text("這台 Mac")
+                    .font(.headline)
+                Button(action: { session.connectLocal() }) {
+                    HStack {
+                        Image(systemName: "desktopcomputer")
+                        Text("在這台 Mac 上執行（zsh）")
+                        Spacer()
+                        Text("不需要密碼")
+                            .foregroundStyle(.secondary)
+                            .font(.caption)
+                    }
+                    .frame(maxWidth: 420, alignment: .leading)
+                }
+                .buttonStyle(.borderless)
+                .disabled(session.state == .connecting)
+                .accessibilityIdentifier("localMacButton")
+            }
+
             if !session.recentServers.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("最近的伺服器")

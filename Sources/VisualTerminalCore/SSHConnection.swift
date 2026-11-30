@@ -31,10 +31,11 @@ public enum SSHError: Error, LocalizedError, Sendable {
 }
 
 /// 一條 SSH 連線。用 `connect` 建立，`run` 執行指令（可以執行多次），用完 `close`。
-public final class SSHConnection: @unchecked Sendable {
+public final class SSHConnection: CommandRunner, @unchecked Sendable {
     public let host: String
     public let port: Int
     public let username: String
+    public var displayName: String { "\(username)@\(host)" }
     private let group: MultiThreadedEventLoopGroup
     private let channel: Channel
 
@@ -116,19 +117,6 @@ public final class SSHConnection: @unchecked Sendable {
                 }
             }
         }
-    }
-
-    /// 執行指令並收集全部輸出（簡單的查詢用）
-    public func runCollecting(_ command: String) async throws -> (stdout: String, stderr: String, exitCode: Int32?) {
-        var out = "", err = "", code: Int32?
-        for try await event in run(command) {
-            switch event {
-            case .stdout(let s): out += s
-            case .stderr(let s): err += s
-            case .exit(let c): code = c
-            }
-        }
-        return (out, err, code)
     }
 
     public func close() async {

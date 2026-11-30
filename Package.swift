@@ -23,6 +23,8 @@ let package = Package(
         .executableTarget(name: "vt-model-probe", dependencies: ["VisualTerminalCore"]),
         // 驗證 App 的 Blocks / WorkspaceModel（符號連結）
         .executableTarget(name: "vt-blocks-probe", dependencies: ["VisualTerminalCore"]),
+        // 驗證「這台 Mac」：SessionModel.connectLocal 與 WorkspaceModel 在本機 zsh 執行（符號連結）
+        .executableTarget(name: "vt-local-probe", dependencies: ["VisualTerminalCore"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

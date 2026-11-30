@@ -1,0 +1,23 @@
+{
+  "step": "steps/03-local-mac.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "ConnectView.swift",
+        "SessionModel.swift",
+        "WorkspaceModel.swift",
+        "WorkspaceView.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 379.6,
+      "eval_count": 4056,
+      "prompt_eval_count": 11432,
+      "done_reason": "stop"
+    }
+  ]
+}
