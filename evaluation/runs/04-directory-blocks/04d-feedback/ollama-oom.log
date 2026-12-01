@@ -1,0 +1,2 @@
+time=2026-12-01T11:52:24.429+08:00 level=WARN source=sched.go:1702 msg="runtime OOM detected; expiring loaded models to clear memory before next request" model=manifest:4645c417ab0fc438c3fe68628bc9130
+time=2026-12-01T11:55:38.195+08:00 level=WARN source=sched.go:1702 msg="runtime OOM detected; expiring loaded models to clear memory before next request" model=manifest:4645c417ab0fc438c3fe68628bc9130

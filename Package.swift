@@ -6,6 +6,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "VisualTerminalCore", targets: ["VisualTerminalCore"]),
+        .library(name: "VisualTerminalExercises", targets: ["VisualTerminalExercises"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-nio-ssh.git", from: "0.15.2"),
@@ -25,6 +26,12 @@ let package = Package(
         .executableTarget(name: "vt-blocks-probe", dependencies: ["VisualTerminalCore"]),
         // 驗證「這台 Mac」：SessionModel.connectLocal 與 WorkspaceModel 在本機 zsh 執行（符號連結）
         .executableTarget(name: "vt-local-probe", dependencies: ["VisualTerminalCore"]),
+        // linuxfun 課本的練習題（題目、操作、檢查方式）；之後也用來驗收拼塊
+        .target(name: "VisualTerminalExercises", dependencies: ["VisualTerminalCore"]),
+        // 執行練習題：vt-exercises 8 [--trust] [--local] [--markdown 檔案]
+        .executableTarget(name: "vt-exercises", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收拼塊：用 App 的 Blocks.swift（符號連結）重組練習題並執行
+        .executableTarget(name: "vt-exercise-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

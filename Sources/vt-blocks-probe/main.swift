@@ -41,7 +41,7 @@ func b(_ k: BlockKind, _ f: (inout Block) -> Void = { _ in }) -> Block { var x =
     expect(pipelineCommand([b(.search) { $0.text = "x" }]), nil, "管線（沒有資料來源）")
     expect(pipelineCommand([b(.containerList), b(.readFile) { $0.path = "/a" }]), nil, "管線（兩個資料來源）")
     expect(pipelineCommand([b(.containerList), b(.search)]), nil, "管線（有拼塊參數不完整）")
-    check(BlockKind.allCases.filter(\.isSource).count == 3, "資料來源恰好 3 種")
+    check([BlockKind.containerList, .containerLogs, .readFile].allSatisfy(\.isSource), "原本 3 種資料來源仍是 isSource（階段 04 起共 8 種，見 vt-exercise-blocks）")
     for k in BlockKind.allCases { check(!k.title.isEmpty && !k.summary.isEmpty && !k.symbol.isEmpty, "\(k.rawValue) 有名稱、說明、圖示：\(k.title)") }
 
     print("\n== 2. 在測試伺服器上執行")
@@ -72,7 +72,7 @@ func b(_ k: BlockKind, _ f: (inout Block) -> Void = { _ in }) -> Block { var x =
     print("\n== 3. WorkspaceModel：執行、停止、截斷、容器清單")
     let m = WorkspaceModel(connection: conn)
     check(m.blocks.count == 1 && m.blocks[0].kind == .containerList, "預設有一塊容器清單")
-    await m.loadContainers()
+    await m.start()
     check(m.containers.contains("vt-sshd"), "loadContainers 取得 \(m.containers.count) 個容器")
     m.add(.search); m.add(.readFile)
     check(m.blocks.first?.kind == .readFile && m.blocks.count == 2, "加入資料來源會取代第 0 塊")

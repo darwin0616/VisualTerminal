@@ -52,7 +52,7 @@ func pgrepCount(_ pattern: String) -> Int {
 
     print("\n== 3. WorkspaceModel 用 LocalShell")
     let w = WorkspaceModel(connection: shell)
-    await w.loadContainers()
+    await w.start()
     check(w.containers.contains("vt-sshd"), "loadContainers 取得 \(w.containers.count) 個容器")
     w.blocks = [src, b(.search) { $0.text = "error" }]
     w.run()

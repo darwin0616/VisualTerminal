@@ -116,6 +116,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42, help="換 seed 可得到不同的答案")
     ap.add_argument("--num-ctx", type=int, default=32768)
     ap.add_argument("--num-predict", type=int, default=16384)
+    ap.add_argument("--context", nargs="+", metavar="FILE",
+                    help="只附上這些檔案（例如 WorkspaceModel.swift）；專案變大後全部附上會讓 Ollama/MLX 記憶體不足")
     args = ap.parse_args()
 
     out = RUNS / f"{time.strftime('%Y%m%d-%H%M%S')}-{args.step.stem}-s{args.seed}"
@@ -123,7 +125,8 @@ def main() -> None:
     original = current_sources()
     shutil.copytree(SOURCES, out / "src_before")
 
-    ctx = "\n\n".join(f"```swift\n// File: {n}\n{c.rstrip()}\n```" for n, c in original.items())
+    shown = {n: c for n, c in original.items() if not args.context or n in args.context}
+    ctx = "\n\n".join(f"```swift\n// File: {n}\n{c.rstrip()}\n```" for n, c in shown.items())
     user = (args.step.read_text(encoding="utf-8").strip() +
             "\n\n【目前專案的檔案】\n" + (ctx or "（無）") + FORMAT)
     messages = [{"role": "system", "content": args.system.read_text(encoding="utf-8")},

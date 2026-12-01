@@ -1,0 +1,21 @@
+{
+  "step": "steps/04a-directory-blocks.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "Blocks.swift",
+        "PipelineEditorView.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 850.9,
+      "eval_count": 9355,
+      "prompt_eval_count": 13425,
+      "done_reason": "stop"
+    }
+  ]
+}

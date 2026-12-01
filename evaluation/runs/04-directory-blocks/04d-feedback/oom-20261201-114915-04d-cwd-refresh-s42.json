@@ -1,0 +1,8 @@
+{
+  "step": "steps/04d-cwd-refresh.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": false,
+  "error": "第 0 輪呼叫模型失敗：HTTP Error 500: Internal Server Error",
+  "rounds": []
+}

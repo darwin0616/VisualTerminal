@@ -18,3 +18,17 @@ public enum ShellQuote {
         ([name] + args.map(quote)).joined(separator: " ")
     }
 }
+
+extension ShellQuote {
+    /// 路徑參數：和 `quote` 一樣安全，但保留開頭的 `~` 讓 shell 展開成家目錄。
+    /// - `~` → `~`；`~/a b` → `~/'a b'`；其他路徑 → `quote(path)`
+    /// - 只處理目前使用者的 `~`；`~other` 這類寫法當成一般檔名（加引號，不展開）
+    public static func path(_ p: String) -> String {
+        if p == "~" { return "~" }
+        if p.hasPrefix("~/") {
+            let rest = String(p.dropFirst(2))
+            return rest.isEmpty ? "~/" : "~/" + quote(rest)
+        }
+        return quote(p)
+    }
+}

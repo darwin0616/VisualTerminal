@@ -6,7 +6,8 @@
 - 先從 SSH 登入開始，接著是 docker 拼塊（查看容器），再用管線拼塊串接 `grep`、`cat`、`sed`… 擷取需要的資訊。
 - 擷取到的結果可以：留在畫面上的輸出紀錄、存成 app 內的筆記、存回遠端伺服器的檔案（需確認）、把拼好的指令存起來下次一鍵執行。
 
-> 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（10 種拼塊、管線、輸出紀錄）、「這台 Mac」（本機 zsh）。
+> 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（管線、輸出紀錄）、「這台 Mac」（本機 zsh）、目錄與說明拼塊（共 17 種，記住目前位置）。
+> 進行中：以 *Linux Fundamentals*（linuxfun）課本的練習題為驗收標準擴充拼塊；第 8 章 18 題已能用拼塊完成（[`exercises/`](exercises/)）。
 
 ## 開發環境
 
@@ -39,17 +40,21 @@ VisualTerminal/
 │   │   ├── CommandRunner.swift   「執行一行指令」的共同介面（SSH 與本機）
 │   │   ├── SSHConnection.swift   連線、密碼登入、執行指令、即時輸出
 │   │   ├── LocalShell.swift      在這台 Mac 用 zsh（登入 shell）執行，停止時結束整條管線
+│   │   ├── ShellSession.swift    記住目前位置（cd 延續到之後的指令）、cd -、pushd/popd 目錄堆疊
 │   │   ├── KnownHosts.swift      伺服器指紋紀錄（第一次確認、之後比對）
 │   │   └── ShellQuote.swift      使用者輸入的引號處理，避免遠端指令注入
 │   ├── vt-probe/               指令列工具：測試 SSH 核心
 │   ├── vt-model-probe/         指令列工具：拿 App 的 SessionModel 對真實伺服器驗證
 │   ├── vt-blocks-probe/        指令列工具：驗證 App 的拼塊指令組裝與工作區
-│   └── vt-local-probe/         指令列工具：驗證「這台 Mac」在本機 zsh 執行
+│   ├── vt-local-probe/         指令列工具：驗證「這台 Mac」在本機 zsh 執行
+│   ├── VisualTerminalExercises/  linuxfun 課本練習題（題目、操作、檢查方式）
+│   └── vt-exercises/           指令列工具：在測試伺服器上執行某一章的練習題
 ├── Tests/VisualTerminalCoreTests/  引號處理、指紋紀錄、本機 shell 的單元測試
 ├── App/                        Mac app（畫面由 inkling 撰寫）
 │   ├── project.yml
 │   └── VisualTerminal/
-├── testserver/                 測試用 SSH 伺服器（docker 容器）
+├── testserver/                 測試用 SSH 伺服器（docker 容器，Debian＋man pages）
+├── exercises/                  每一章練習題的驗證結果與拼塊需求
 ├── prompts/macos-v1.txt        給 inkling 的 system prompt（含 SSH 核心 API 說明）
 ├── steps/                      每一階段給 inkling 的需求
 ├── tools/ai_dev.py             inkling 開發迴圈（需求 → 編譯 → 錯誤回饋）
@@ -65,8 +70,11 @@ swift test
 
 # 測試用 SSH 伺服器（只綁定本機 127.0.0.1:2222，帳號密碼 tester / tester）
 docker build -t vt-sshd testserver
-docker run -d --name vt-sshd -p 127.0.0.1:2222:22 -v /var/run/docker.sock:/var/run/docker.sock vt-sshd
+docker run -d --name vt-sshd --restart unless-stopped -p 127.0.0.1:2222:22 -v /var/run/docker.sock:/var/run/docker.sock vt-sshd
 .build/debug/vt-probe 127.0.0.1 2222 tester tester "docker ps" --trust
+
+# linuxfun 第 8 章練習題（只對測試伺服器執行；家目錄已有同名檔案時會停止，不會覆蓋）
+.build/debug/vt-exercises 8 --trust
 
 # Mac app
 cd App && xcodegen generate
@@ -96,3 +104,4 @@ xcodebuild -project VisualTerminal.xcodeproj -scheme VisualTerminal -destination
 | 01 | **SSH 登入畫面**：連線表單（主機、Port、帳號、密碼）、第一次連線的指紋確認對話框（暫停等待使用者回答）、錯誤訊息、最近的伺服器（不存密碼）、連線後的 `uname -a` 測試畫面 | 程式碼逐行審查（10 項需求）；UI 自動化實際操作並截圖；接上真實 SSH 伺服器實測 12 項：指紋確認／取消／記住、密碼錯誤、成功連線、清空密碼、最近伺服器、執行指令、中斷、重開仍記得、不存密碼、連不到主機 | 3 輪（2 個小錯誤） | **12/12**；實機操作另發現 3 個介面問題（全形輸入、Port 千分位、Optional 顯示） | 0 次 | 約 12 分鐘 | [01-ssh-login.md](evaluation/01-ssh-login.md) |
 | 02 | **docker 拼塊工作區**：10 種拼塊（容器清單、容器日誌、讀取檔案、搜尋、取代、前幾行、後幾行、計算行數、排序、去除重複）、管線編輯、指令預覽、執行與停止、終端機風格的輸出紀錄；修正 01 的 3 個問題 | 指令逐字比對 26 項（含跳脫與參數不完整）；在測試伺服器上實際執行 7 項（含惡意字串注入、sed 特殊字元、stderr）；工作區模型 8 項（執行、停止、20 萬字截斷）；舊問題修正審查；UI 自動化操作並截圖 | 程式一次成功（工具誤抽片段、Ollama 記憶體不足導致迴圈中斷，改手動驗證） | 邏輯 **51/51**；實機另發現漏做「中斷連線」、Tab 欄位黏在一起 | 0 次 | 第 0 輪約 19 分鐘 | [02-docker-blocks.md](evaluation/02-docker-blocks.md) |
 | 03 | **這台 Mac**（修改既有檔案）：連線畫面加「這台 Mac」選項、`connectLocal()`、工作區改用共同介面 `CommandRunner`、補上「已連線／中斷連線」工具列 | diff 逐行審查；UI 自動化操作並截圖；本機 zsh 實測 19 項（狀態、不動到最近伺服器與表單、BSD sed/wc、注入、本機 docker、停止時結束整條管線、stderr）；SSH 回歸測試（01 全過、02 51/51） | **1 輪**（一次成功） | **19/19**，SSH 回歸全過；實機發現工具列和標題列重疊（中斷連線點不到），回饋後修好，UI 測試通過 | 1 次 | 約 9 分鐘（6 分 20 秒＋修正 2 分 40 秒） | [03-local-mac.md](evaluation/03-local-mac.md) |
+| 04 | **目錄與說明拼塊**（以 linuxfun 第 8 章 18 題為驗收）：分 4 步——04a 7 種新拼塊與指令組裝、04b 工作區接上目前位置與寫入確認、04c 畫面（4 分類面板、參數、工具列目前位置、確認對話框）、04d 回饋 | 用拼塊重組 18 題逐字比對＋在伺服器上實作；邊界情況、管線規則；用 WorkspaceModel 做完 18 題；取消確認、cd 失敗、popd 空堆疊；回歸 58/58、19/19；UI 自動化 | 每步都 **1 輪**（一次成功）；04d 因 Ollama 記憶體不足重試 2 次 | **116/116**，18 題全過；UI 測試發現工具列目前位置慢一步（Claude 規格錯誤），回饋後修好 | 1 次 | 約 36 分鐘（4 步） | [04-directory-blocks.md](evaluation/04-directory-blocks.md) |

@@ -36,7 +36,7 @@ struct PipelineEditorView: View {
                 } else {
                     Button("執行") { model.run() }
                         .keyboardShortcut(.return, modifiers: [.command])
-                        .disabled(model.command == nil)
+                        .disabled(!model.canRun)
                 }
             }
         }
@@ -66,14 +66,47 @@ private struct BlockCard: View {
         model.blocks[i].columns = cols
     }
 
+    private func pathsBinding(_ i: Int) -> Binding<String> {
+        Binding(
+            get: {
+                guard let bi = model.blocks.firstIndex(where: { $0.id == block.id }),
+                      i < model.blocks[bi].paths.count else { return block.paths[safe: i] ?? "" }
+                return model.blocks[bi].paths[i]
+            },
+            set: { newValue in
+                guard let bi = model.blocks.firstIndex(where: { $0.id == block.id }),
+                      i < model.blocks[bi].paths.count else { return }
+                model.blocks[bi].paths[i] = newValue
+            }
+        )
+    }
+
+    private func removePath(_ i: Int) {
+        guard let bi = model.blocks.firstIndex(where: { $0.id == block.id }) else { return }
+        guard model.blocks[bi].paths.count > 1, i < model.blocks[bi].paths.count else { return }
+        model.blocks[bi].paths.remove(at: i)
+    }
+
+    private func addPath() {
+        guard let bi = model.blocks.firstIndex(where: { $0.id == block.id }) else { return }
+        model.blocks[bi].paths.append("")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: block.kind.symbol)
                 Text(block.kind.title)
                     .font(.headline)
+                if block.kind.isWrite {
+                    Text("寫入")
+                        .font(.caption2)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(.yellow.opacity(0.3), in: Capsule())
+                }
                 Spacer()
-                if !block.kind.isSource {
+                if block.kind.category == .filter {
                     Button { model.move(block.id, up: true) } label: {
                         Image(systemName: "chevron.up")
                     }
@@ -159,6 +192,87 @@ private struct BlockCard: View {
             Text(block.kind.summary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .currentDirectory:
+            Text("顯示目前所在的完整路徑（pwd）")
+                .foregroundStyle(.secondary)
+        case .listDirectory:
+            ForEach(Array(block.paths.enumerated()), id: \.offset) { i, _ in
+                HStack {
+                    TextField("路徑（留空＝目前位置）", text: pathsBinding(i))
+                        .textFieldStyle(.roundedBorder)
+                    Button {
+                        removePath(i)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .disabled(block.paths.count <= 1)
+                    .help("刪除這一列")
+                }
+            }
+            Button {
+                addPath()
+            } label: {
+                Label("加入路徑", systemImage: "plus.circle")
+            }
+            .buttonStyle(.borderless)
+            Toggle("包含隱藏檔（-a）", isOn: binding(\.showAll))
+            Toggle("詳細資料（-l）", isOn: binding(\.longFormat))
+            Toggle("易讀大小（-h）", isOn: binding(\.humanSizes))
+        case .changeDirectory:
+            Picker("目標", selection: binding(\.target)) {
+                ForEach(DirectoryTargetKind.allCases) { t in
+                    Text(t.title).tag(t)
+                }
+            }
+            .pickerStyle(.segmented)
+            if block.target == .path {
+                TextField("路徑，例如 /etc、~/dir1、..", text: binding(\.path))
+                    .textFieldStyle(.roundedBorder)
+            }
+        case .directoryStack:
+            Picker("動作", selection: binding(\.stackAction)) {
+                ForEach(StackAction.allCases) { a in
+                    Text(a.title).tag(a)
+                }
+            }
+            .pickerStyle(.segmented)
+            if block.stackAction == .push {
+                TextField("路徑", text: binding(\.path))
+                    .textFieldStyle(.roundedBorder)
+            }
+            Text("pushd 會記住目前位置再切換；popd 回到最近記住的位置")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .makeDirectory:
+            TextField("目錄路徑，例如 ~/testdir", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+            Toggle("連同上層目錄一起建立（-p）", isOn: binding(\.createParents))
+        case .removeDirectory:
+            TextField("目錄路徑（必須是空目錄）", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+            Toggle("連同空的上層目錄一起刪除（-p）", isOn: binding(\.createParents))
+        case .manual:
+            TextField("指令或檔案名稱，例如 bash、passwd", text: binding(\.topic))
+                .textFieldStyle(.roundedBorder)
+            Picker("模式", selection: binding(\.manualMode)) {
+                ForEach(ManualMode.allCases) { m in
+                    Text(m.title).tag(m)
+                }
+            }
+            if block.manualMode == .full {
+                Picker("章節", selection: binding(\.section)) {
+                    Text("不指定").tag(0)
+                    ForEach(1...9, id: \.self) { n in
+                        Text(String(n)).tag(n)
+                    }
+                }
+            }
         }
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
     }
 }

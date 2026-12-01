@@ -6,6 +6,7 @@ struct LogEntry: Identifiable {
     let id: UUID
     let command: String
     let startedAt: Date
+    var directory = ""
     var output: String = ""
     var exitCode: Int32?
     var stopped = false
@@ -15,6 +16,13 @@ struct LogEntry: Identifiable {
         self.id = UUID()
         self.command = command
         self.startedAt = Date()
+    }
+
+    init(command: String, directory: String) {
+        self.id = UUID()
+        self.command = command
+        self.startedAt = Date()
+        self.directory = directory
     }
 }
 
@@ -26,6 +34,10 @@ final class WorkspaceModel {
     var containers: [String] = []
     var log: [LogEntry] = []
     var isRunning = false
+    private(set) var shell: ShellSession?
+    var startError: String?
+    var pendingConfirmation: String?
+    var cwdDisplay: String = "~"
 
     private var runTask: Task<Void, Never>?
 
@@ -34,18 +46,48 @@ final class WorkspaceModel {
     }
 
     var command: String? {
-        pipelineCommand(blocks)
+        pipelineDisplay(blocks)
+    }
+
+    var canRun: Bool {
+        shell != nil
+            && !isRunning
+            && (pipelineAction(blocks) != nil || pipelineCommand(blocks) != nil)
+    }
+
+    func start() async {
+        do {
+            shell = try await ShellSession.start(connection)
+            startError = nil
+            cwdDisplay = shell?.displayCwd ?? "~"
+        } catch {
+            shell = nil
+            startError = error.localizedDescription
+            cwdDisplay = "~"
+        }
+        await loadContainers()
     }
 
     func add(_ kind: BlockKind) {
         let block = Block(kind: kind)
+        if kind.isNavigation || kind.isWrite {
+            blocks = [block]
+            return
+        }
         if kind.isSource {
-            if blocks.first?.kind.isSource == true {
+            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
+                blocks = [block]
+            } else if blocks.first?.kind.isSource == true {
+                // 【Claude 修正】04b 規格寫錯成「整條換掉」；應和階段 02 相同：只換第一塊，保留後面的過濾
                 blocks[0] = block
             } else {
                 blocks.insert(block, at: 0)
             }
         } else {
+            // 過濾拼塊
+            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
+                return
+            }
             blocks.append(block)
         }
     }
@@ -71,8 +113,85 @@ final class WorkspaceModel {
     }
 
     func run() {
-        guard let cmd = command, !isRunning else { return }
-        let entry = LogEntry(command: cmd)
+        guard canRun else { return }
+
+        if let action = pipelineAction(blocks) {
+            let display = pipelineDisplay(blocks) ?? ""
+            let entry = LogEntry(command: display, directory: cwdDisplay)
+            log.append(entry)
+            let entryID = entry.id
+            isRunning = true
+            runTask = Task { [weak self] in
+                guard let self else { return }
+                await self.executeDirectoryAction(action, entryID: entryID)
+            }
+            return
+        }
+
+        if let first = blocks.first, first.kind.isWrite {
+            if let cmd = pipelineCommand(blocks) {
+                pendingConfirmation = cmd
+            }
+            return
+        }
+
+        guard let cmd = pipelineCommand(blocks) else { return }
+        executeShellCommand(cmd, directory: cwdDisplay)
+    }
+
+    func confirmRun() {
+        guard let cmd = pendingConfirmation else { return }
+        pendingConfirmation = nil
+        guard !isRunning else { return }
+        executeShellCommand(cmd, directory: cwdDisplay)
+    }
+
+    func cancelConfirmation() {
+        pendingConfirmation = nil
+    }
+
+    func stop() {
+        runTask?.cancel()
+        runTask = nil
+        if let idx = log.lastIndex(where: { $0.running }) {
+            log[idx].stopped = true
+            log[idx].running = false
+        }
+        isRunning = false
+    }
+
+    func clearLog() {
+        log.removeAll()
+    }
+
+    private func executeDirectoryAction(_ action: DirectoryAction, entryID: UUID) async {
+        guard let shell else {
+            setOutput("尚未連線到工作階段\n", exitCode: 1, to: entryID)
+            finish(entryID)
+            return
+        }
+        do {
+            switch action {
+            case .cd(let target):
+                let newPath = try await shell.changeDirectory(target)
+                setOutput("目前位置：" + shell.display(newPath) + "\n", exitCode: 0, to: entryID)
+            case .pushd(let path):
+                let stack = try await shell.pushDirectory(path)
+                setOutput(stack.map { shell.display($0) }.joined(separator: " ") + "\n", exitCode: 0, to: entryID)
+            case .popd:
+                let stack = try await shell.popDirectory()
+                setOutput(stack.map { shell.display($0) }.joined(separator: " ") + "\n", exitCode: 0, to: entryID)
+            }
+        } catch {
+            setOutput(error.localizedDescription + "\n", exitCode: 1, to: entryID)
+        }
+        cwdDisplay = shell.displayCwd
+        finish(entryID)
+    }
+
+    private func executeShellCommand(_ cmd: String, directory: String) {
+        guard let shell else { return }
+        let entry = LogEntry(command: cmd, directory: directory)
         log.append(entry)
         let entryID = entry.id
         isRunning = true
@@ -80,7 +199,7 @@ final class WorkspaceModel {
         runTask = Task { [weak self] in
             guard let self else { return }
             do {
-                for try await event in self.connection.run(cmd) {
+                for try await event in shell.run(cmd) {
                     if Task.isCancelled { break }
                     switch event {
                     case .stdout(let text), .stderr(let text):
@@ -98,18 +217,10 @@ final class WorkspaceModel {
         }
     }
 
-    func stop() {
-        runTask?.cancel()
-        runTask = nil
-        if let idx = log.lastIndex(where: { $0.running }) {
-            log[idx].stopped = true
-            log[idx].running = false
-        }
-        isRunning = false
-    }
-
-    func clearLog() {
-        log.removeAll()
+    private func setOutput(_ text: String, exitCode: Int32, to id: UUID) {
+        guard let idx = log.firstIndex(where: { $0.id == id }) else { return }
+        log[idx].output = text
+        log[idx].exitCode = exitCode
     }
 
     private func appendOutput(_ text: String, to id: UUID) {

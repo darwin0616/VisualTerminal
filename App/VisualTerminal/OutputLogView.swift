@@ -47,9 +47,15 @@ private struct LogEntryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("$ " + entry.command)
-                .font(.system(.callout, design: .monospaced))
-                .foregroundStyle(.green)
+            HStack(spacing: 0) {
+                if !entry.directory.isEmpty {
+                    Text(entry.directory + " ")
+                        .foregroundStyle(.secondary)
+                }
+                Text("$ " + entry.command)
+                    .foregroundStyle(.green)
+            }
+            .font(.system(.callout, design: .monospaced))
             if !entry.output.isEmpty {
                 Text(entry.output)
                     .font(.system(.callout, design: .monospaced))

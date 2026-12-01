@@ -5,12 +5,15 @@ struct BlockPaletteView: View {
     let model: WorkspaceModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            paletteSection(title: "資料來源", kinds: BlockKind.allCases.filter(\.isSource))
-            paletteSection(title: "過濾與處理", kinds: BlockKind.allCases.filter { !$0.isSource })
-            Spacer()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(BlockCategory.allCases) { category in
+                    paletteSection(title: category.title, kinds: BlockKind.allCases.filter { $0.category == category })
+                }
+                Spacer()
+            }
+            .padding()
         }
-        .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(nsColor: .controlBackgroundColor))
     }
@@ -27,8 +30,17 @@ struct BlockPaletteView: View {
                         Image(systemName: kind.symbol)
                             .frame(width: 20)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(kind.title)
-                                .font(.callout.weight(.medium))
+                            HStack(spacing: 6) {
+                                Text(kind.title)
+                                    .font(.callout.weight(.medium))
+                                if kind.isWrite {
+                                    Text("寫入")
+                                        .font(.caption2)
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 1)
+                                        .background(.yellow.opacity(0.3), in: Capsule())
+                                }
+                            }
                             Text(kind.summary)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
