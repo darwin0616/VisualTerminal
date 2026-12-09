@@ -32,3 +32,40 @@ extension ShellQuote {
         return quote(p)
     }
 }
+
+extension ShellQuote {
+    /// 萬用字元路徑（第 9 章 `cp /etc/*.conf`、`rename … *.conf`）：`*` 與 `?` 不加引號讓 shell 展開，其他部分和 `path` 一樣安全。
+    /// - `/etc/*.conf` → `/etc/*.conf`；`~/my files/*.txt` → `~/'my files/'*.txt`；`$(id)*` → `'$(id)'*`
+    /// - `[` `]` 一律當成一般字元（加引號）；沒有萬用字元時結果和 `path` 相同
+    public static func glob(_ p: String) -> String {
+        var prefix = "", rest = Substring(p)
+        if p == "~" { return "~" }
+        if p.hasPrefix("~/") { prefix = "~/"; rest = rest.dropFirst(2) }
+        var out = prefix, literal = ""
+        for ch in rest {
+            if ch == "*" || ch == "?" {
+                if !literal.isEmpty { out += quote(literal); literal = "" }
+                out.append(ch)
+            } else {
+                literal.append(ch)
+            }
+        }
+        if !literal.isEmpty { out += quote(literal) }
+        return out.isEmpty ? "''" : out
+    }
+
+    /// 是否含有 `glob` 會展開的萬用字元
+    public static func hasWildcard(_ p: String) -> Bool { p.contains("*") || p.contains("?") }
+
+    /// 把多行文字當成指令的輸入（here document，第 10 章 `cat > count.txt` 後面輸入的內容）。
+    /// 回傳 `redirect`（接在第一個指令後面，例如 `<<'EOF'`）與 `trailer`（接在整行指令最後：換行＋內容＋結束記號）。
+    /// 結束記號加引號，內容裡的 `$`、反引號都不會被展開；內容剛好有一行是 EOF 時改用 EOF1、EOF2…
+    /// 用法：`"cat " + h.redirect + " > count.txt" + h.trailer`
+    public static func heredoc(_ text: String) -> (redirect: String, trailer: String) {
+        let body = text.isEmpty || text.hasSuffix("\n") ? text : text + "\n"
+        let lines = Set(body.split(separator: "\n", omittingEmptySubsequences: false).map(String.init))
+        var marker = "EOF", n = 0
+        while lines.contains(marker) { n += 1; marker = "EOF\(n)" }
+        return ("<<'\(marker)'", "\n" + body + marker)
+    }
+}

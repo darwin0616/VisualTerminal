@@ -21,8 +21,8 @@ func b(_ k: BlockKind, _ f: (inout Block) -> Void = { _ in }) -> Block { var x =
     expect(b(.containerLogs) { $0.container = "wms-cs-api" }.command, "docker logs --tail 100 wms-cs-api 2>&1", "容器日誌")
     expect(b(.containerLogs) { $0.container = "  " }.command, nil, "容器日誌（沒選容器）")
     expect(b(.containerLogs) { $0.container = "x"; $0.count = 0 }.command, nil, "容器日誌（行數 0）")
-    expect(b(.readFile) { $0.path = "~/a b.log" }.command, "cat ~/'a b.log'", "讀取檔案（~ 與空白）")
-    expect(b(.readFile) { $0.path = "/var/log/x.log" }.command, "cat /var/log/x.log", "讀取檔案（絕對路徑）")
+    expect(b(.readFile) { $0.paths = ["~/a b.log"] }.command, "cat ~/'a b.log'", "讀取檔案（~ 與空白）")
+    expect(b(.readFile) { $0.paths = ["/var/log/x.log"] }.command, "cat /var/log/x.log", "讀取檔案（絕對路徑）")
     expect(b(.readFile).command, nil, "讀取檔案（沒填路徑）")
     expect(b(.search) { $0.text = "error" }.command, "grep -i -F -- error", "搜尋（預設）")
     expect(b(.search) { $0.text = "a|b"; $0.ignoreCase = false; $0.invert = true; $0.useRegex = true }.command,
@@ -39,7 +39,7 @@ func b(_ k: BlockKind, _ f: (inout Block) -> Void = { _ in }) -> Block { var x =
     expect(pipelineCommand([b(.containerLogs) { $0.container = "wms-cs-api" }, b(.search) { $0.text = "error" }, b(.countLines)]),
            "docker logs --tail 100 wms-cs-api 2>&1 | grep -i -F -- error | wc -l", "管線")
     expect(pipelineCommand([b(.search) { $0.text = "x" }]), nil, "管線（沒有資料來源）")
-    expect(pipelineCommand([b(.containerList), b(.readFile) { $0.path = "/a" }]), nil, "管線（兩個資料來源）")
+    expect(pipelineCommand([b(.containerList), b(.readFile) { $0.paths = ["/a"] }]), nil, "管線（兩個資料來源）")
     expect(pipelineCommand([b(.containerList), b(.search)]), nil, "管線（有拼塊參數不完整）")
     check([BlockKind.containerList, .containerLogs, .readFile].allSatisfy(\.isSource), "原本 3 種資料來源仍是 isSource（階段 04 起共 8 種，見 vt-exercise-blocks）")
     for k in BlockKind.allCases { check(!k.title.isEmpty && !k.summary.isEmpty && !k.symbol.isEmpty, "\(k.rawValue) 有名稱、說明、圖示：\(k.title)") }
@@ -52,7 +52,7 @@ func b(_ k: BlockKind, _ f: (inout Block) -> Void = { _ in }) -> Block { var x =
         guard let cmd = pipelineCommand(blocks) else { return "（指令為 nil）" }
         return (try? await conn.runCollecting(cmd).stdout) ?? "（執行失敗）"
     }
-    let file = b(.readFile) { $0.path = "/tmp/vt-test.txt" }
+    let file = b(.readFile) { $0.paths = ["/tmp/vt-test.txt"] }
     let o1 = await out([file, b(.search) { $0.text = "error" }])
     check(o1 == "Error one\nerror two\n", "搜尋 error（不分大小寫）→ \(o1.debugDescription)")
     let o2 = await out([file, b(.search) { $0.text = "x'; touch /tmp/PWN; '" }])
@@ -60,7 +60,7 @@ func b(_ k: BlockKind, _ f: (inout Block) -> Void = { _ in }) -> Block { var x =
     check(o2.contains("touch /tmp/PWN") && pwn.hasPrefix("NO"), "惡意搜尋字串只被當成文字，沒有建立 /tmp/PWN（\(pwn.trimmingCharacters(in: .whitespacesAndNewlines))）")
     let o3 = await out([file, b(.replace) { $0.text = "a.b/c"; $0.replacement = "&x" }, b(.head) { $0.count = 2 }])
     check(o3 == "&x\naXb/c\n", "取代 a.b/c → &x（. 不當萬用字元）→ \(o3.debugDescription)")
-    let o4 = await out([b(.readFile) { $0.path = "~/my file.txt" }])
+    let o4 = await out([b(.readFile) { $0.paths = ["~/my file.txt"] }])
     check(o4 == "hello\n", "讀取 ~/my file.txt → \(o4.debugDescription)")
     let o5 = await out([b(.containerList) { $0.columns = [.name] }, b(.search) { $0.text = "vt-sshd" }])
     check(o5.contains("vt-sshd"), "容器清單找得到 vt-sshd")
@@ -78,12 +78,12 @@ func b(_ k: BlockKind, _ f: (inout Block) -> Void = { _ in }) -> Block { var x =
     check(m.blocks.first?.kind == .readFile && m.blocks.count == 2, "加入資料來源會取代第 0 塊")
     if let id = m.blocks.last?.id { m.move(id, up: true) }
     check(m.blocks.first?.kind == .readFile, "過濾拼塊不能移到資料來源之前")
-    m.blocks[0].path = "/tmp/vt-test.txt"; m.blocks[1].text = "error"
+    m.blocks[0].paths = ["/tmp/vt-test.txt"]; m.blocks[1].text = "error"
     m.run()
     for _ in 0..<100 where m.isRunning { try? await Task.sleep(for: .milliseconds(100)) }
     check(m.log.last?.output == "Error one\nerror two\n" && m.log.last?.exitCode == 0 && m.log.last?.running == false,
           "run() 輸出與結束碼 → \(m.log.last?.output.debugDescription ?? "nil") / \(String(describing: m.log.last?.exitCode))")
-    m.blocks = [b(.readFile) { $0.path = "/dev/zero" }]
+    m.blocks = [b(.readFile) { $0.paths = ["/dev/zero"] }]
     m.run()
     try? await Task.sleep(for: .seconds(2))
     m.stop()

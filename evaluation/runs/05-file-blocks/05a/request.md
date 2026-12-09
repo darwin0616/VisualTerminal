@@ -1,0 +1,851 @@
+請替 VisualTerminal 加上「檔案」與「文字」類的拼塊，並擴充「讀取檔案」與「列出目錄」。這一步**只修改 `Blocks.swift`**（拼塊資料與指令組裝；只用 Foundation 與 VisualTerminalCore，不可 import SwiftUI）。畫面之後再做。
+
+唯一的例外：`PipelineEditorView.swift` 裡依 `block.kind` 顯示參數的 `switch` 新增種類後會編譯失敗。請在那個 `switch` 的最後加上一行
+`default: Text(block.kind.summary).foregroundStyle(.secondary)`，並把 `.readFile` 的參數畫面裡 `TextField("檔案路徑（例如 ~/logs/app.log）", text: binding(\.path))` 改成 `text: pathsBinding(0)`（檔案裡已有的輔助函式）。其他地方完全不要改。
+
+驗收標準是 Linux 課本 *Linux Fundamentals* 第 9 章（15 題）與第 10 章（12 題）的練習，我會用程式**逐字比對**你組出的指令。
+
+## 一、核心的 API（已寫好，不要自己實作）
+```swift
+// 模組 VisualTerminalCore
+ShellQuote.quote("a b")          // → 'a b'（只含安全字元時不加引號）
+ShellQuote.path("~/a b")         // → ~/'a b'（保留開頭的 ~）
+ShellQuote.glob("/etc/*.conf")   // → /etc/*.conf（* 與 ? 不加引號讓 shell 展開，其他和 path 相同）
+ShellQuote.glob("~/my dir/*")    // → ~/'my dir/'*
+// 多行文字當成指令的輸入（here document）
+let h = ShellQuote.heredoc("One\nTwo")   // h.redirect == "<<'EOF'"，h.trailer == "\nOne\nTwo\nEOF"
+// 用法："cat " + h.redirect + " > f.txt" + h.trailer   →  cat <<'EOF' > f.txt⏎One⏎Two⏎EOF
+```
+
+## 二、BlockCategory 改成 6 類（依這個順序）
+| case | title |
+|---|---|
+| `source` | 資料來源 |
+| `filter` | 過濾與處理 |
+| `output` | 輸出 |
+| `file` | 檔案 |
+| `directory` | 目錄 |
+| `help` | 說明 |
+
+## 三、BlockKind 新增 9 種（加在原本 17 種的後面，原本的順序不要改）
+| case | title | symbol（SF Symbols） | summary | category | isSource | isWrite |
+|---|---|---|---|---|---|---|
+| `text` | 輸入文字 | `character.cursor.ibeam` | 自己輸入一行或多行文字 | source | ✓ | |
+| `saveToFile` | 存到檔案 | `square.and.arrow.down` | 把前面的結果存成檔案（覆蓋或附加） | output | | ✓ |
+| `fileType` | 檔案類型 | `doc.questionmark` | 判斷檔案的真正類型（不看副檔名） | file | ✓ | |
+| `download` | 下載 | `arrow.down.circle` | 從網址下載檔案到目前位置 | file | ✓ | ✓ |
+| `touchFile` | 建立空檔／更新時間 | `doc.badge.plus` | 建立空檔案，或修改檔案的時間 | file | ✓ | ✓ |
+| `copy` | 複製 | `doc.on.doc` | 複製檔案或目錄 | file | ✓ | ✓ |
+| `move` | 搬移／改名 | `arrow.right.doc.on.clipboard` | 搬移或改名檔案 | file | ✓ | ✓ |
+| `remove` | 刪除 | `trash` | 刪除檔案或目錄（無法復原） | file | ✓ | ✓ |
+| `rename` | 批次改名 | `pencil.and.list.clipboard` | 把多個檔名中的文字換掉 | file | ✓ | ✓ |
+
+再新增一個屬性：
+```swift
+var isSink: Bool   // 只有 saveToFile 是 true：只能放在管線最後
+```
+原本 17 種的 category、isSource、isNavigation、isWrite 都不變。
+
+## 四、新的 enum
+```swift
+enum ReadMode: String, CaseIterable, Identifiable, Sendable {
+    case all, reverse, head, tail, follow, strings, pager
+    // title：全部內容（cat）、倒過來（tac）、前幾行（head）、後幾行（tail）、持續追蹤（tail -f）、可讀字串（strings）、分頁（more）
+}
+enum ListSort: String, CaseIterable, Identifiable, Sendable {
+    case name, size, time
+    // title：名稱、大小、修改時間
+}
+```
+
+## 五、Block 新增欄位（原本的欄位都保留）
+```swift
+var readMode: ReadMode = .all
+var listSort: ListSort = .name
+var append = false          // 存到檔案：true ＝ 附加（>>），false ＝ 覆蓋（>）
+var url = ""                // 下載
+var setTime = false         // 建立空檔／更新時間：是否指定時間
+var time: Date = Date().addingTimeInterval(-86_400)   // 預設昨天的這個時刻
+var recursive = false       // 複製、刪除的 -r
+var force = false           // 刪除的 -f
+var onlyAtEnd = true        // 批次改名：只換檔名結尾的文字
+```
+另外，**讀取檔案改用 `paths`（可放多個檔案），不再使用 `path`**。
+
+## 六、指令組裝規則（我會逐字比對）
+以下「清理後的 paths」＝每個元素去掉頭尾空白（`.whitespaces`）後，去掉空字串。「需要 `--`」＝清理後的路徑中**任何一個**以 `-` 開頭時，在選項與路徑之間加上 ` --`。
+
+1. **readFile**（擴充）：清理後的 paths 是空的 → nil。指令名稱依 readMode：
+   `all` → `cat`、`reverse` → `tac`、`head` → `head -n \(count)`、`tail` → `tail -n \(count)`、`follow` → `tail -f`、`strings` → `strings`、`pager` → `more`。
+   head、tail 時 `count < 1` → nil。後面接（需要時的 ` --`）＋每個路徑用 `ShellQuote.glob`，以一個空白分隔。
+   例：`cat ~/'a b.log'`、`head -n 12 /etc/services`、`tail -n 1 /etc/passwd`、`tail -f tailing.txt`、`cat /etc/passwd tmp.txt`、`cat -- -x`。
+   注意：新增 readFile 的 Block 時 count 預設維持 10（只有 containerLogs 是 100）。
+2. **listDirectory**（擴充）：選項字母依序是 `a`（showAll）、`l`（longFormat）、`h`（humanSizes）、`r`（reverse）、`S`（listSort == .size）或 `t`（listSort == .time），全部合成一個 `-…`。路徑改用 `ShellQuote.glob`（沒有萬用字元時結果和原本的 `ShellQuote.path` 相同）。其他規則不變。
+   例：`ls -lrS /etc`、`ls -al ~`、`ls -lt`。
+3. **text**：把 `text` 結尾的所有 `\n` 去掉後：空字串 → nil；不含 `\n`（一行）→ `echo ` + `ShellQuote.quote(那一行)`；含 `\n`（多行）→ `cat ` + `ShellQuote.heredoc(去掉結尾換行後的文字).redirect`。
+   多行時 here document 的內容要放在**整條指令的最後**，所以另外提供：
+   ```swift
+   var heredocTrailer: String?   // text 且多行時 = ShellQuote.heredoc(同上).trailer；其他情況 nil
+   ```
+   例：`echo 'this is the first line'`、`cat <<'EOF'`。
+4. **saveToFile**：`path` 去頭尾空白後空的 → nil；否則 `append ? ">> " : "> "` ＋ `ShellQuote.path(路徑)`。例：`> count.txt`、`>> tailing.txt`。
+5. **fileType**：`file` ＋（` --`）＋ paths 用 `ShellQuote.glob`。清理後空的 → nil。例：`file /bin/cat /etc/passwd /usr/bin/passwd`。
+6. **download**：`url` 去頭尾空白；不是以 `http://`、`https://` 或 `ftp://` 開頭 → nil；否則 `wget ` ＋ `ShellQuote.quote(url)`。例：`wget http://localhost:8080/files/studentfiles/wolf.jpg`。
+7. **touchFile**：paths 是檔名（可多個），用 `ShellQuote.path`；清理後空的 → nil。`setTime` 時加 ` -t ` ＋ 時間，時間格式是 `yyyyMMddHHmm`（DateFormatter，`locale = en_US_POSIX`，時區用預設的本機時區）。順序：`touch`、`-t 時間`、` --`、檔名。
+   例：`touch today.txt yesterday.txt`、`touch -t 202612081405 yesterday.txt`。
+8. **copy**：來源是清理後的 paths（`ShellQuote.glob`），目的地是 `path` 去頭尾空白（`ShellQuote.path`）。來源空的或目的地空的 → nil。順序：`cp`、`recursive` 時 ` -r`、（來源或目的地任何一個以 `-` 開頭時 ` --`）、來源、目的地。
+   例：`cp yesterday.txt copy.yesterday.txt`、`cp -r ~/touched/* ~/testbackup`、`cp /etc/*.conf ~/etcbackup`。
+9. **move**：和 copy 相同但指令是 `mv`，沒有 -r。例：`mv wolf.jpg wolf.pdf`。
+10. **remove**：paths 用 `ShellQuote.glob`，清理後空的 → nil。選項：recursive 與 force 都是 true → ` -rf`；只有 recursive → ` -r`；只有 force → ` -f`。再接（` --`）與路徑。例：`rm -rf ~/testbackup`、`rm old.txt`。
+11. **rename**（Debian 的 perl rename）：`text` 是要找的文字、`replacement` 是新的文字（可以是空字串）、paths 是要改名的檔案（`ShellQuote.glob`）。`text` 是空字串或清理後的 paths 是空的 → nil。
+    - 找的文字：`\ / . * + ? ( ) [ ] { } ^ $ |` 每個字元前面加 `\`；`onlyAtEnd` 時最後加 `$`。
+    - 新的文字：`\ / $ @ &` 每個字元前面加 `\`。
+    - 運算式 `s/找/新/`，用 `ShellQuote.quote` 包起來。指令：`rename ` ＋ 運算式 ＋（` --`）＋ 路徑。
+    - 例：text `.conf`、replacement `.backup`、onlyAtEnd、paths `["*.conf"]` → `rename 's/\.conf$/.backup/' *.conf`。
+12. 原本 17 種的 command、directoryAction、displayCommand 都不變（listDirectory 只多了第 2 點的 r、S、t 與 glob；readFile 改成第 1 點）。
+
+## 七、管線
+1. `pipelineCommand(_:)` 改成：
+   - 空的 → nil。有 saveToFile 但不在最後一個 → nil。
+   - 如果最後一塊是 saveToFile：它前面的部分（body）不能是空的，body 的第一塊必須是 `isSource` 而且**不是** `isWrite`。
+   - body（或沒有 saveToFile 時的整條）：第一塊必須是 `isSource`；第一塊 `isWrite` 時 body 只能有這一塊；否則後面每一塊都必須是 `.filter` 類。（和原本相同）
+   - 任何一塊的 command 是 nil → nil。
+   - 組合：body 的指令用 ` | ` 連接；有 saveToFile 時再接一個空白與它的指令；最後如果第一塊有 `heredocTrailer`，接在**最後面**。
+   - 例：`cat count.txt > catcnt.txt`、`echo 'This is another line' >> tailing.txt`、`cat <<'EOF' > count.txt⏎One⏎Two⏎Three⏎Four⏎Five⏎EOF`、`cat /var/log/a.log | grep -i -F -- error > errors.txt`。
+2. 新增：
+   ```swift
+   /// 這條管線會修改伺服器上的檔案（要先確認）：第一塊是寫入拼塊，或最後一塊是 saveToFile
+   func pipelineIsWrite(_ blocks: [Block]) -> Bool
+   ```
+3. `pipelineAction`、`pipelineDisplay` 不變。
+
+請輸出完整的 `Blocks.swift` 與 `PipelineEditorView.swift`，每個檔案前一行寫 `// File: 檔名.swift`。
+
+【目前專案的檔案】
+```swift
+// File: Blocks.swift
+// File: Blocks.swift
+import Foundation
+import VisualTerminalCore
+
+enum BlockKind: String, CaseIterable, Identifiable, Sendable {
+    case containerList, containerLogs, readFile
+    case search, replace, head, tail, countLines, sort, unique
+    case currentDirectory, listDirectory, changeDirectory, directoryStack, makeDirectory, removeDirectory
+    case manual
+
+    var id: String { rawValue }
+
+    var category: BlockCategory {
+        switch self {
+        case .containerList, .containerLogs, .readFile: return .source
+        case .search, .replace, .head, .tail, .countLines, .sort, .unique: return .filter
+        case .currentDirectory, .listDirectory, .changeDirectory, .directoryStack, .makeDirectory, .removeDirectory: return .directory
+        case .manual: return .help
+        }
+    }
+
+    var isSource: Bool {
+        switch self {
+        case .containerList, .containerLogs, .readFile,
+             .currentDirectory, .listDirectory, .makeDirectory, .removeDirectory, .manual:
+            return true
+        default: return false
+        }
+    }
+
+    var isNavigation: Bool {
+        switch self {
+        case .changeDirectory, .directoryStack: return true
+        default: return false
+        }
+    }
+
+    var isWrite: Bool {
+        switch self {
+        case .makeDirectory, .removeDirectory: return true
+        default: return false
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .containerList: return "容器清單"
+        case .containerLogs: return "容器日誌"
+        case .readFile: return "讀取檔案"
+        case .search: return "搜尋"
+        case .replace: return "取代"
+        case .head: return "前幾行"
+        case .tail: return "後幾行"
+        case .countLines: return "計算行數"
+        case .sort: return "排序"
+        case .unique: return "去除重複"
+        case .currentDirectory: return "目前位置"
+        case .listDirectory: return "列出目錄"
+        case .changeDirectory: return "切換目錄"
+        case .directoryStack: return "目錄堆疊"
+        case .makeDirectory: return "建立目錄"
+        case .removeDirectory: return "刪除空目錄"
+        case .manual: return "說明文件"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .containerList: return "shippingbox"
+        case .containerLogs: return "doc.text"
+        case .readFile: return "folder"
+        case .search: return "magnifyingglass"
+        case .replace: return "text.badge.checkmark"
+        case .head: return "arrow.up.to.line"
+        case .tail: return "arrow.down.to.line"
+        case .countLines: return "number"
+        case .sort: return "arrow.up.arrow.down"
+        case .unique: return "list.remove"
+        case .currentDirectory: return "location"
+        case .listDirectory: return "list.bullet"
+        case .changeDirectory: return "arrow.right.circle"
+        case .directoryStack: return "stack"
+        case .makeDirectory: return "folder.badge.plus"
+        case .removeDirectory: return "folder.badge.minus"
+        case .manual: return "book"
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .containerList: return "列出伺服器上的 docker 容器"
+        case .containerLogs: return "讀取指定容器的日誌"
+        case .readFile: return "讀取伺服器上的檔案內容"
+        case .search: return "篩選含有（或不含）指定文字的行"
+        case .replace: return "把文字取代成另一段文字"
+        case .head: return "只保留前幾行"
+        case .tail: return "只保留後幾行"
+        case .countLines: return "計算輸出的行數"
+        case .sort: return "依字母或數字排序"
+        case .unique: return "去除重複的行"
+        case .currentDirectory: return "顯示目前所在的目錄"
+        case .listDirectory: return "列出目錄中的檔案與資料夾"
+        case .changeDirectory: return "切換到指定目錄"
+        case .directoryStack: return "推入或取出目錄堆疊"
+        case .makeDirectory: return "建立新的目錄"
+        case .removeDirectory: return "刪除空的目錄"
+        case .manual: return "查詢指令或檔案的說明"
+        }
+    }
+}
+
+enum BlockCategory: String, CaseIterable, Identifiable, Sendable {
+    case source, filter, directory, help
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .source: return "資料來源"
+        case .filter: return "過濾與處理"
+        case .directory: return "目錄"
+        case .help: return "說明"
+        }
+    }
+}
+
+enum ContainerColumn: String, CaseIterable, Identifiable, Sendable {
+    case name, image, status, ports
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .name: return "名稱"
+        case .image: return "映像"
+        case .status: return "狀態"
+        case .ports: return "Port"
+        }
+    }
+
+    var template: String {
+        switch self {
+        case .name: return "{{.Names}}"
+        case .image: return "{{.Image}}"
+        case .status: return "{{.Status}}"
+        case .ports: return "{{.Ports}}"
+        }
+    }
+}
+
+enum DirectoryTargetKind: String, CaseIterable, Identifiable, Sendable {
+    case home, parent, root, previous, path
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .home: return "家目錄"
+        case .parent: return "上一層"
+        case .root: return "根目錄"
+        case .previous: return "上一個位置"
+        case .path: return "指定路徑"
+        }
+    }
+}
+
+enum StackAction: String, CaseIterable, Identifiable, Sendable {
+    case push, pop
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .push: return "推入並切換（pushd）"
+        case .pop: return "取出並返回（popd）"
+        }
+    }
+}
+
+enum ManualMode: String, CaseIterable, Identifiable, Sendable {
+    case full, summary, keyword, location
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .full: return "完整說明（man）"
+        case .summary: return "一行簡介（whatis）"
+        case .keyword: return "關鍵字搜尋（man -k）"
+        case .location: return "檔案位置（whereis）"
+        }
+    }
+}
+
+enum DirectoryAction: Equatable, Sendable {
+    case cd(DirectoryTarget)
+    case pushd(String)
+    case popd
+}
+
+struct Block: Identifiable, Equatable, Sendable {
+    let id: UUID
+    var kind: BlockKind
+    var includeStopped = true
+    var columns: [ContainerColumn] = [.name, .status]
+    var container = ""
+    var path = ""
+    var text = ""
+    var replacement = ""
+    var ignoreCase = true
+    var invert = false
+    var useRegex = false
+    var count = 10
+    var reverse = false
+    var numeric = false
+    var paths: [String] = [""]
+    var showAll = false
+    var longFormat = false
+    var humanSizes = false
+    var target: DirectoryTargetKind = .path
+    var createParents = false
+    var stackAction: StackAction = .push
+    var topic = ""
+    var manualMode: ManualMode = .full
+    var section = 0
+
+    init(kind: BlockKind) {
+        self.id = UUID()
+        self.kind = kind
+        if kind == .containerLogs {
+            self.count = 100
+        }
+    }
+
+    var command: String? {
+        switch kind {
+        case .containerList:
+            guard !columns.isEmpty else { return nil }
+            let ordered = ContainerColumn.allCases.filter { columns.contains($0) }
+            let format = ordered.map(\.template).joined(separator: "\\t")
+            var cmd = "docker ps"
+            if includeStopped { cmd += " -a" }
+            cmd += " --format " + ShellQuote.quote(format)
+            return cmd
+        case .containerLogs:
+            let c = container.trimmingCharacters(in: .whitespaces)
+            guard !c.isEmpty, count >= 1 else { return nil }
+            return "docker logs --tail \(count) " + ShellQuote.quote(c) + " 2>&1"
+        case .readFile:
+            let p = path.trimmingCharacters(in: .whitespaces)
+            guard !p.isEmpty else { return nil }
+            if p.hasPrefix("~/") {
+                let rest = String(p.dropFirst(2))
+                return "cat ~/" + ShellQuote.quote(rest)
+            }
+            return "cat " + ShellQuote.quote(p)
+        case .search:
+            guard !text.isEmpty else { return nil }
+            var cmd = "grep"
+            if ignoreCase { cmd += " -i" }
+            if invert { cmd += " -v" }
+            cmd += useRegex ? " -E" : " -F"
+            cmd += " -- " + ShellQuote.quote(text)
+            return cmd
+        case .replace:
+            guard !text.isEmpty else { return nil }
+            let pattern = "s/" + escapeFind(text) + "/" + escapeReplacement(replacement) + "/g"
+            return "sed " + ShellQuote.quote(pattern)
+        case .head:
+            guard count >= 1 else { return nil }
+            return "head -n \(count)"
+        case .tail:
+            guard count >= 1 else { return nil }
+            return "tail -n \(count)"
+        case .countLines:
+            return "wc -l"
+        case .sort:
+            var cmd = "sort"
+            if reverse { cmd += " -r" }
+            if numeric { cmd += " -n" }
+            return cmd
+        case .unique:
+            return "sort -u"
+        case .currentDirectory:
+            return "pwd"
+        case .listDirectory:
+            var opts = ""
+            if showAll { opts += "a" }
+            if longFormat { opts += "l" }
+            if humanSizes { opts += "h" }
+            let cleaned = paths
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }
+            var cmd = "ls"
+            if !opts.isEmpty { cmd += " -" + opts }
+            if !cleaned.isEmpty {
+                if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
+                cmd += " " + cleaned.map { ShellQuote.path($0) }.joined(separator: " ")
+            }
+            return cmd
+        case .changeDirectory, .directoryStack:
+            return nil
+        case .makeDirectory:
+            let p = path.trimmingCharacters(in: .whitespaces)
+            guard !p.isEmpty else { return nil }
+            var cmd = "mkdir"
+            if createParents { cmd += " -p" }
+            if p.hasPrefix("-") { cmd += " --" }
+            cmd += " " + ShellQuote.path(p)
+            return cmd
+        case .removeDirectory:
+            let p = path.trimmingCharacters(in: .whitespaces)
+            guard !p.isEmpty else { return nil }
+            var cmd = "rmdir"
+            if createParents { cmd += " -p" }
+            if p.hasPrefix("-") { cmd += " --" }
+            cmd += " " + ShellQuote.path(p)
+            return cmd
+        case .manual:
+            let t = topic.trimmingCharacters(in: .whitespaces)
+            guard !t.isEmpty else { return nil }
+            switch manualMode {
+            case .full:
+                var cmd = "MANPAGER=cat MANWIDTH=80 man"
+                if (1...9).contains(section) { cmd += " \(section)" }
+                cmd += " " + ShellQuote.quote(t) + " | col -bx"
+                return cmd
+            case .summary:
+                return "whatis " + ShellQuote.quote(t)
+            case .keyword:
+                return "man -k " + ShellQuote.quote(t)
+            case .location:
+                return "whereis -m " + ShellQuote.quote(t)
+            }
+        }
+    }
+
+    var directoryAction: DirectoryAction? {
+        switch kind {
+        case .changeDirectory:
+            switch target {
+            case .home: return .cd(.home)
+            case .parent: return .cd(.parent)
+            case .root: return .cd(.root)
+            case .previous: return .cd(.previous)
+            case .path:
+                let p = path.trimmingCharacters(in: .whitespaces)
+                return p.isEmpty ? nil : .cd(.path(p))
+            }
+        case .directoryStack:
+            switch stackAction {
+            case .push:
+                let p = path.trimmingCharacters(in: .whitespaces)
+                return p.isEmpty ? nil : .pushd(p)
+            case .pop:
+                return .popd
+            }
+        default:
+            return nil
+        }
+    }
+
+    var displayCommand: String? {
+        switch kind {
+        case .changeDirectory:
+            switch target {
+            case .home: return "cd"
+            case .parent: return "cd .."
+            case .root: return "cd /"
+            case .previous: return "cd -"
+            case .path:
+                let p = path.trimmingCharacters(in: .whitespaces)
+                return p.isEmpty ? nil : "cd " + ShellQuote.path(p)
+            }
+        case .directoryStack:
+            switch stackAction {
+            case .push:
+                let p = path.trimmingCharacters(in: .whitespaces)
+                return p.isEmpty ? nil : "pushd " + ShellQuote.path(p)
+            case .pop:
+                return "popd"
+            }
+        default:
+            return command
+        }
+    }
+}
+
+func escapeFind(_ s: String) -> String {
+    var result = ""
+    for ch in s {
+        if "\\\\/.*[]^$".contains(ch) {
+            result.append("\\")
+        }
+        result.append(ch)
+    }
+    return result
+}
+
+func escapeReplacement(_ s: String) -> String {
+    var result = ""
+    for ch in s {
+        if ch == "\\" || ch == "/" || ch == "&" {
+            result.append("\\")
+        }
+        result.append(ch)
+    }
+    return result
+}
+
+func pipelineCommand(_ blocks: [Block]) -> String? {
+    guard let first = blocks.first, first.kind.isSource else { return nil }
+    if first.kind.isWrite {
+        guard blocks.count == 1 else { return nil }
+    } else {
+        guard blocks.dropFirst().allSatisfy({ $0.kind.category == .filter }) else { return nil }
+    }
+    var commands: [String] = []
+    for block in blocks {
+        guard let cmd = block.command else { return nil }
+        commands.append(cmd)
+    }
+    return commands.joined(separator: " | ")
+}
+
+func pipelineAction(_ blocks: [Block]) -> DirectoryAction? {
+    guard blocks.count == 1, blocks[0].kind.isNavigation else { return nil }
+    return blocks[0].directoryAction
+}
+
+func pipelineDisplay(_ blocks: [Block]) -> String? {
+    if pipelineAction(blocks) != nil {
+        return blocks.first?.displayCommand
+    }
+    return pipelineCommand(blocks)
+}
+```
+
+```swift
+// File: PipelineEditorView.swift
+// File: PipelineEditorView.swift
+import SwiftUI
+
+struct PipelineEditorView: View {
+    let model: WorkspaceModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView {
+                VStack(spacing: 4) {
+                    ForEach(Array(model.blocks.enumerated()), id: \.element.id) { index, block in
+                        BlockCard(block: block, index: index, model: model)
+                        if index < model.blocks.count - 1 {
+                            Image(systemName: "arrow.down")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Divider()
+
+            HStack(alignment: .center, spacing: 12) {
+                Text(model.command ?? "請完成拼塊設定")
+                    .font(.system(.callout, design: .monospaced))
+                    .textSelection(.enabled)
+                    .foregroundStyle(model.command == nil ? .secondary : .primary)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                if model.isRunning {
+                    Button("停止") { model.stop() }
+                        .keyboardShortcut(.return, modifiers: [.command])
+                } else {
+                    Button("執行") { model.run() }
+                        .keyboardShortcut(.return, modifiers: [.command])
+                        .disabled(!model.canRun)
+                }
+            }
+        }
+        .padding()
+    }
+}
+
+private struct BlockCard: View {
+    let block: Block
+    let index: Int
+    let model: WorkspaceModel
+
+    private func setField<T>(_ keyPath: WritableKeyPath<Block, T>, _ value: T) {
+        guard let i = model.blocks.firstIndex(where: { $0.id == block.id }) else { return }
+        model.blocks[i][keyPath: keyPath] = value
+    }
+
+    private func binding<T>(_ keyPath: WritableKeyPath<Block, T>) -> Binding<T> {
+        Binding(
+            get: { model.blocks.first(where: { $0.id == block.id })?[keyPath: keyPath] ?? block[keyPath: keyPath] },
+            set: { setField(keyPath, $0) }
+        )
+    }
+
+    private func setColumns(_ cols: [ContainerColumn]) {
+        guard let i = model.blocks.firstIndex(where: { $0.id == block.id }) else { return }
+        model.blocks[i].columns = cols
+    }
+
+    private func pathsBinding(_ i: Int) -> Binding<String> {
+        Binding(
+            get: {
+                guard let bi = model.blocks.firstIndex(where: { $0.id == block.id }),
+                      i < model.blocks[bi].paths.count else { return block.paths[safe: i] ?? "" }
+                return model.blocks[bi].paths[i]
+            },
+            set: { newValue in
+                guard let bi = model.blocks.firstIndex(where: { $0.id == block.id }),
+                      i < model.blocks[bi].paths.count else { return }
+                model.blocks[bi].paths[i] = newValue
+            }
+        )
+    }
+
+    private func removePath(_ i: Int) {
+        guard let bi = model.blocks.firstIndex(where: { $0.id == block.id }) else { return }
+        guard model.blocks[bi].paths.count > 1, i < model.blocks[bi].paths.count else { return }
+        model.blocks[bi].paths.remove(at: i)
+    }
+
+    private func addPath() {
+        guard let bi = model.blocks.firstIndex(where: { $0.id == block.id }) else { return }
+        model.blocks[bi].paths.append("")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: block.kind.symbol)
+                Text(block.kind.title)
+                    .font(.headline)
+                if block.kind.isWrite {
+                    Text("寫入")
+                        .font(.caption2)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(.yellow.opacity(0.3), in: Capsule())
+                }
+                Spacer()
+                if block.kind.category == .filter {
+                    Button { model.move(block.id, up: true) } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .disabled(index <= 1)
+                    .help("上移")
+                    Button { model.move(block.id, up: false) } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .disabled(index >= model.blocks.count - 1)
+                    .help("下移")
+                }
+                Button(role: .destructive) { model.remove(block.id) } label: {
+                    Image(systemName: "trash")
+                }
+                .help("刪除")
+            }
+
+            controls
+        }
+        .padding(10)
+        .background(Color(nsColor: .textBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        switch block.kind {
+        case .containerList:
+            Toggle("包含已停止的容器", isOn: binding(\.includeStopped))
+            HStack(spacing: 12) {
+                ForEach(ContainerColumn.allCases) { col in
+                    Toggle(col.title, isOn: Binding(
+                        get: { block.columns.contains(col) },
+                        set: { on in
+                            var cols = block.columns
+                            if on {
+                                if !cols.contains(col) { cols.append(col) }
+                            } else {
+                                cols.removeAll { $0 == col }
+                            }
+                            setColumns(cols)
+                        }
+                    ))
+                }
+            }
+        case .containerLogs:
+            HStack {
+                Picker("容器", selection: binding(\.container)) {
+                    Text("選擇容器").tag("")
+                    ForEach(model.containers, id: \.self) { name in
+                        Text(name).tag(name)
+                    }
+                }
+                .frame(maxWidth: 260)
+                Button {
+                    Task { await model.loadContainers() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .help("重新整理容器清單")
+            }
+            Stepper("行數：\(block.count)", value: binding(\.count), in: 1...10000)
+        case .readFile:
+            TextField("檔案路徑（例如 ~/logs/app.log）", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+        case .search:
+            TextField("要找的文字", text: binding(\.text))
+                .textFieldStyle(.roundedBorder)
+            Toggle("不分大小寫", isOn: binding(\.ignoreCase))
+            Toggle("排除含有的行", isOn: binding(\.invert))
+            Toggle("使用正規表示式", isOn: binding(\.useRegex))
+        case .replace:
+            TextField("找", text: binding(\.text))
+                .textFieldStyle(.roundedBorder)
+            TextField("取代成", text: binding(\.replacement))
+                .textFieldStyle(.roundedBorder)
+        case .head, .tail:
+            Stepper("行數：\(block.count)", value: binding(\.count), in: 1...10000)
+        case .sort:
+            Toggle("由大到小", isOn: binding(\.reverse))
+            Toggle("依數字大小", isOn: binding(\.numeric))
+        case .countLines, .unique:
+            Text(block.kind.summary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .currentDirectory:
+            Text("顯示目前所在的完整路徑（pwd）")
+                .foregroundStyle(.secondary)
+        case .listDirectory:
+            ForEach(Array(block.paths.enumerated()), id: \.offset) { i, _ in
+                HStack {
+                    TextField("路徑（留空＝目前位置）", text: pathsBinding(i))
+                        .textFieldStyle(.roundedBorder)
+                    Button {
+                        removePath(i)
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }
+                    .disabled(block.paths.count <= 1)
+                    .help("刪除這一列")
+                }
+            }
+            Button {
+                addPath()
+            } label: {
+                Label("加入路徑", systemImage: "plus.circle")
+            }
+            .buttonStyle(.borderless)
+            Toggle("包含隱藏檔（-a）", isOn: binding(\.showAll))
+            Toggle("詳細資料（-l）", isOn: binding(\.longFormat))
+            Toggle("易讀大小（-h）", isOn: binding(\.humanSizes))
+        case .changeDirectory:
+            Picker("目標", selection: binding(\.target)) {
+                ForEach(DirectoryTargetKind.allCases) { t in
+                    Text(t.title).tag(t)
+                }
+            }
+            .pickerStyle(.segmented)
+            if block.target == .path {
+                TextField("路徑，例如 /etc、~/dir1、..", text: binding(\.path))
+                    .textFieldStyle(.roundedBorder)
+            }
+        case .directoryStack:
+            Picker("動作", selection: binding(\.stackAction)) {
+                ForEach(StackAction.allCases) { a in
+                    Text(a.title).tag(a)
+                }
+            }
+            .pickerStyle(.segmented)
+            if block.stackAction == .push {
+                TextField("路徑", text: binding(\.path))
+                    .textFieldStyle(.roundedBorder)
+            }
+            Text("pushd 會記住目前位置再切換；popd 回到最近記住的位置")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .makeDirectory:
+            TextField("目錄路徑，例如 ~/testdir", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+            Toggle("連同上層目錄一起建立（-p）", isOn: binding(\.createParents))
+        case .removeDirectory:
+            TextField("目錄路徑（必須是空目錄）", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+            Toggle("連同空的上層目錄一起刪除（-p）", isOn: binding(\.createParents))
+        case .manual:
+            TextField("指令或檔案名稱，例如 bash、passwd", text: binding(\.topic))
+                .textFieldStyle(.roundedBorder)
+            Picker("模式", selection: binding(\.manualMode)) {
+                ForEach(ManualMode.allCases) { m in
+                    Text(m.title).tag(m)
+                }
+            }
+            if block.manualMode == .full {
+                Picker("章節", selection: binding(\.section)) {
+                    Text("不指定").tag(0)
+                    ForEach(1...9, id: \.self) { n in
+                        Text(String(n)).tag(n)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
+    }
+}
+```
+
+【作答格式】
+- 每個檔案一個 ```swift 程式碼區塊，區塊第一行寫 `// File: 檔名.swift`。
+- 只輸出這次新增或修改的檔案，但每個輸出的檔案都必須是**完整內容**，不可省略（不要寫 `...` 或「其餘不變」）。
+- 沒有輸出的檔案會保持原樣。
+- 程式碼區塊之外可以有簡短說明。

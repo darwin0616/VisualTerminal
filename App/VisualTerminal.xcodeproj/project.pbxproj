@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		04939D1B32BB951F955E2696 /* WorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD109E2299D378034EF6E43D /* WorkspaceView.swift */; };
+		0A2C514D9CF10A69ABA84496 /* Chapter9_10Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24A9D2F97320141475272D50 /* Chapter9_10Tour.swift */; };
 		134708D007350E374309E8DD /* VisualTerminalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D348183676CCCBDB681FD4 /* VisualTerminalApp.swift */; };
 		21D9D6E1B52A7D269C54E0ED /* WorkspaceModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36C01A746F7757212DADBAD /* WorkspaceModel.swift */; };
 		31388E4651C306F51F53368B /* InputSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1107FCED105BA5E4C96C94 /* InputSource.swift */; };
@@ -23,6 +24,7 @@
 		E079D1BFDFE10A1449CEA4A5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C722EB17A70E5926269A701 /* RootView.swift */; };
 		E1AB16A6BCDF1385A351C4BF /* ScreenshotTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAF7DF4E212C86790A52C7BD /* ScreenshotTour.swift */; };
 		E9CC0C31BE988F131246BD84 /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B426753451256CA52432F0 /* ConnectView.swift */; };
+		ECCF27477EE5D75331E987B8 /* WorkspaceTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 196A194390F1A929F3D7C7FE /* WorkspaceTabs.swift */; };
 		F16513CC5F2E2A574E0C7099 /* ConnectedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA028E74C3770793B6E8B9C /* ConnectedView.swift */; };
 /* End PBXBuildFile section */
 
@@ -38,6 +40,8 @@
 
 /* Begin PBXFileReference section */
 		13088A338A79AEFDC0DE74E8 /* WorkspaceTour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceTour.swift; sourceTree = "<group>"; };
+		196A194390F1A929F3D7C7FE /* WorkspaceTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceTabs.swift; sourceTree = "<group>"; };
+		24A9D2F97320141475272D50 /* Chapter9_10Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter9_10Tour.swift; sourceTree = "<group>"; };
 		29B1EDBD8C83206CB4550594 /* LocalMacTour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalMacTour.swift; sourceTree = "<group>"; };
 		4DA028E74C3770793B6E8B9C /* ConnectedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectedView.swift; sourceTree = "<group>"; };
 		57D348183676CCCBDB681FD4 /* VisualTerminalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualTerminalApp.swift; sourceTree = "<group>"; };
@@ -75,6 +79,7 @@
 			isa = PBXGroup;
 			children = (
 				E316FEAA5E6768FB6AEC7C43 /* Chapter8Tour.swift */,
+				24A9D2F97320141475272D50 /* Chapter9_10Tour.swift */,
 				7B1107FCED105BA5E4C96C94 /* InputSource.swift */,
 				29B1EDBD8C83206CB4550594 /* LocalMacTour.swift */,
 				DAF7DF4E212C86790A52C7BD /* ScreenshotTour.swift */,
@@ -97,6 +102,7 @@
 				59C35AF0271BED4670F566F5 /* SessionModel.swift */,
 				57D348183676CCCBDB681FD4 /* VisualTerminalApp.swift */,
 				B36C01A746F7757212DADBAD /* WorkspaceModel.swift */,
+				196A194390F1A929F3D7C7FE /* WorkspaceTabs.swift */,
 				DD109E2299D378034EF6E43D /* WorkspaceView.swift */,
 			);
 			path = VisualTerminal;
@@ -224,6 +230,7 @@
 				BEF396210F3D9BDDBB73025D /* SessionModel.swift in Sources */,
 				134708D007350E374309E8DD /* VisualTerminalApp.swift in Sources */,
 				21D9D6E1B52A7D269C54E0ED /* WorkspaceModel.swift in Sources */,
+				ECCF27477EE5D75331E987B8 /* WorkspaceTabs.swift in Sources */,
 				04939D1B32BB951F955E2696 /* WorkspaceView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -233,6 +240,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				57DEDCAB110D34CC84C67734 /* Chapter8Tour.swift in Sources */,
+				0A2C514D9CF10A69ABA84496 /* Chapter9_10Tour.swift in Sources */,
 				31388E4651C306F51F53368B /* InputSource.swift in Sources */,
 				427DCBF63319E3C4C5A652D5 /* LocalMacTour.swift in Sources */,
 				E1AB16A6BCDF1385A351C4BF /* ScreenshotTour.swift in Sources */,

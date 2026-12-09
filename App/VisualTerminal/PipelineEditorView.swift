@@ -92,6 +92,29 @@ private struct BlockCard: View {
         model.blocks[bi].paths.append("")
     }
 
+    @ViewBuilder
+    private func pathList(_ placeholder: String, addTitle: String = "加入路徑") -> some View {
+        ForEach(Array(block.paths.enumerated()), id: \.offset) { i, _ in
+            HStack {
+                TextField(placeholder, text: pathsBinding(i))
+                    .textFieldStyle(.roundedBorder)
+                Button {
+                    removePath(i)
+                } label: {
+                    Image(systemName: "minus.circle")
+                }
+                .disabled(block.paths.count <= 1)
+                .help("刪除這一列")
+            }
+        }
+        Button {
+            addPath()
+        } label: {
+            Label(addTitle, systemImage: "plus.circle")
+        }
+        .buttonStyle(.borderless)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -99,11 +122,19 @@ private struct BlockCard: View {
                 Text(block.kind.title)
                     .font(.headline)
                 if block.kind.isWrite {
-                    Text("寫入")
-                        .font(.caption2)
-                        .padding(.horizontal, 4)
-                        .padding(.vertical, 1)
-                        .background(.yellow.opacity(0.3), in: Capsule())
+                    if block.kind == .remove {
+                        Text("刪除")
+                            .font(.caption2)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(.red.opacity(0.3), in: Capsule())
+                    } else {
+                        Text("寫入")
+                            .font(.caption2)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(.yellow.opacity(0.3), in: Capsule())
+                    }
                 }
                 Spacer()
                 if block.kind.category == .filter {
@@ -115,7 +146,7 @@ private struct BlockCard: View {
                     Button { model.move(block.id, up: false) } label: {
                         Image(systemName: "chevron.down")
                     }
-                    .disabled(index >= model.blocks.count - 1)
+                    .disabled(index + 1 >= model.blocks.count || model.blocks[index + 1].kind.isSink)
                     .help("下移")
                 }
                 Button(role: .destructive) { model.remove(block.id) } label: {
@@ -170,8 +201,26 @@ private struct BlockCard: View {
             }
             Stepper("行數：\(block.count)", value: binding(\.count), in: 1...10000)
         case .readFile:
-            TextField("檔案路徑（例如 ~/logs/app.log）", text: binding(\.path))
-                .textFieldStyle(.roundedBorder)
+            Picker("讀取方式", selection: binding(\.readMode)) {
+                ForEach(ReadMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            if block.readMode == .head || block.readMode == .tail {
+                Stepper("行數：\(block.count)", value: binding(\.count), in: 1...10000)
+            }
+            pathList("檔案路徑，例如 /etc/passwd、~/logs/*.log", addTitle: "加入檔案")
+            if block.readMode == .follow {
+                Text("會一直執行並即時顯示新增的內容，按「停止」結束。要同時執行其他指令，請開新的終端機分頁（⌘T）。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if block.readMode == .pager {
+                Text("App 的輸出紀錄本身就能捲動，效果和一次顯示全部相同。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         case .search:
             TextField("要找的文字", text: binding(\.text))
                 .textFieldStyle(.roundedBorder)
@@ -196,28 +245,17 @@ private struct BlockCard: View {
             Text("顯示目前所在的完整路徑（pwd）")
                 .foregroundStyle(.secondary)
         case .listDirectory:
-            ForEach(Array(block.paths.enumerated()), id: \.offset) { i, _ in
-                HStack {
-                    TextField("路徑（留空＝目前位置）", text: pathsBinding(i))
-                        .textFieldStyle(.roundedBorder)
-                    Button {
-                        removePath(i)
-                    } label: {
-                        Image(systemName: "minus.circle")
-                    }
-                    .disabled(block.paths.count <= 1)
-                    .help("刪除這一列")
-                }
-            }
-            Button {
-                addPath()
-            } label: {
-                Label("加入路徑", systemImage: "plus.circle")
-            }
-            .buttonStyle(.borderless)
+            pathList("路徑（留空＝目前位置）")
             Toggle("包含隱藏檔（-a）", isOn: binding(\.showAll))
             Toggle("詳細資料（-l）", isOn: binding(\.longFormat))
             Toggle("易讀大小（-h）", isOn: binding(\.humanSizes))
+            Picker("排序", selection: binding(\.listSort)) {
+                ForEach(ListSort.allCases, id: \.self) { sort in
+                    Text(sort.title).tag(sort)
+                }
+            }
+            .pickerStyle(.segmented)
+            Toggle("反向排序（-r）", isOn: binding(\.reverse))
         case .changeDirectory:
             Picker("目標", selection: binding(\.target)) {
                 ForEach(DirectoryTargetKind.allCases) { t in
@@ -267,6 +305,64 @@ private struct BlockCard: View {
                     }
                 }
             }
+        case .text:
+            TextEditor(text: binding(\.text))
+                .font(.system(.body, design: .monospaced))
+                .frame(minHeight: 70, maxHeight: 160)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.4)))
+            Text("一行會用 echo；多行會整段送給 cat（不需要按 Ctrl-D）。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .saveToFile:
+            TextField("檔案路徑，例如 count.txt、~/backup.txt", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+            Picker("寫入方式", selection: binding(\.append)) {
+                Text("覆蓋（>）").tag(false)
+                Text("附加到最後（>>）").tag(true)
+            }
+            .pickerStyle(.segmented)
+        case .fileType:
+            pathList("檔案路徑，例如 /bin/cat", addTitle: "加入檔案")
+        case .download:
+            TextField("網址，例如 http://…/wolf.jpg", text: binding(\.url))
+                .textFieldStyle(.roundedBorder)
+            Text("檔案會存到目前位置：\(model.cwdDisplay)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .touchFile:
+            pathList("檔名，例如 today.txt", addTitle: "加入檔案")
+            Toggle("指定修改時間（-t）", isOn: binding(\.setTime))
+            if block.setTime {
+                DatePicker("時間", selection: binding(\.time), displayedComponents: [.date, .hourAndMinute])
+            }
+        case .copy:
+            Text("來源").font(.caption)
+            pathList("來源，例如 a.txt、~/dir/*", addTitle: "加入來源")
+            TextField("目的地（檔名或目錄）", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+            Toggle("包含目錄與裡面的檔案（-r）", isOn: binding(\.recursive))
+        case .move:
+            Text("來源").font(.caption)
+            pathList("來源，例如 a.txt、~/dir/*", addTitle: "加入來源")
+            TextField("目的地：新檔名或目錄", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+        case .remove:
+            pathList("要刪除的檔案或目錄", addTitle: "加入")
+            Toggle("包含目錄與裡面的所有檔案（-r）", isOn: binding(\.recursive))
+            Toggle("不詢問、忽略不存在的檔案（-f）", isOn: binding(\.force))
+            Label("刪除後無法復原", systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.red)
+                .font(.caption)
+        case .rename:
+            TextField("要找的文字，例如 .conf", text: binding(\.text))
+                .textFieldStyle(.roundedBorder)
+            TextField("換成，例如 .backup", text: binding(\.replacement))
+                .textFieldStyle(.roundedBorder)
+            Toggle("只換檔名結尾", isOn: binding(\.onlyAtEnd))
+            pathList("要改名的檔案，例如 *.conf", addTitle: "加入")
+            Text("需要伺服器有 rename 指令（Debian、Ubuntu 預設有；macOS 沒有）")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }

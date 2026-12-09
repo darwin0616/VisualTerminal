@@ -34,11 +34,19 @@ struct BlockPaletteView: View {
                                 Text(kind.title)
                                     .font(.callout.weight(.medium))
                                 if kind.isWrite {
-                                    Text("寫入")
-                                        .font(.caption2)
-                                        .padding(.horizontal, 4)
-                                        .padding(.vertical, 1)
-                                        .background(.yellow.opacity(0.3), in: Capsule())
+                                    if kind == .remove {
+                                        Text("刪除")
+                                            .font(.caption2)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1)
+                                            .background(.red.opacity(0.3), in: Capsule())
+                                    } else {
+                                        Text("寫入")
+                                            .font(.caption2)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1)
+                                            .background(.yellow.opacity(0.3), in: Capsule())
+                                    }
                                 }
                             }
                             Text(kind.summary)

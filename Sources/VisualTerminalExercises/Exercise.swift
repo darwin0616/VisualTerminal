@@ -7,6 +7,10 @@ public enum ExerciseStep: Sendable, CustomStringConvertible {
     case pushd(String)
     case popd
     case run(String)
+    /// 在「第二個終端機」開始執行、不等它結束（第 10 章第 10 題 tail -f）；之後的操作照常在第一個終端機進行
+    case start(String)
+    /// 停止第二個終端機（像按 Ctrl-C），它到目前為止的輸出記在這一步
+    case stop
 
     public var description: String {
         switch self {
@@ -21,6 +25,8 @@ public enum ExerciseStep: Sendable, CustomStringConvertible {
         case .pushd(let p): return "pushd " + ShellQuote.path(p)
         case .popd: return "popd"
         case .run(let c): return c
+        case .start(let c): return "［第二個終端機］" + c
+        case .stop: return "［第二個終端機］Ctrl-C"
         }
     }
 }
@@ -60,6 +66,8 @@ public struct ExerciseContext: Sendable {
 
 public struct Exercise: Sendable {
     public let number: Int
+    /// 題號的寫法（課本第 9 章有 3a～3d）；一般和 number 相同
+    public internal(set) var label: String
     public let question: String        // 課本原文
     public let questionZh: String      // 中文
     public let bookSolution: String    // 課本解答
@@ -70,8 +78,15 @@ public struct Exercise: Sendable {
 
     public init(_ number: Int, _ question: String, zh: String, book: String, steps: [ExerciseStep], note: String? = nil,
                 check: @escaping @Sendable (ExerciseContext) async throws -> [String]) {
-        self.number = number; self.question = question; self.questionZh = zh; self.bookSolution = book
+        self.number = number; self.label = String(number); self.question = question; self.questionZh = zh; self.bookSolution = book
         self.steps = steps; self.note = note; self.check = check
+    }
+
+    /// 題號有字母時（例如 "3a"）：number 取前面的數字
+    public init(_ label: String, _ question: String, zh: String, book: String, steps: [ExerciseStep], note: String? = nil,
+                check: @escaping @Sendable (ExerciseContext) async throws -> [String]) {
+        self.init(Int(label.prefix { $0.isNumber }) ?? 0, question, zh: zh, book: book, steps: steps, note: note, check: check)
+        self.label = label
     }
 }
 
@@ -103,6 +118,7 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
     guard prep.exitCode == 0 else { throw ExerciseError.setupFailed(prep.stderr + prep.stdout) }
     let session = try await ShellSession.start(runner)
     var reports: [ExerciseReport] = []
+    var second: (task: Task<Void, Never>, output: OutputBox)?
     for ex in chapter.exercises {
         var results: [StepResult] = []
         for step in ex.steps {
@@ -112,6 +128,29 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
                 case .cd(let t): try await session.changeDirectory(t)
                 case .pushd(let p): r.stack = try await session.pushDirectory(p).map(session.display)
                 case .popd: r.stack = try await session.popDirectory().map(session.display)
+                case .start(let c):
+                    let box = OutputBox()
+                    let stream = session.run(c)
+                    let task = Task {
+                        do { for try await e in stream { if case .stdout(let s) = e { box.append(s) }; if case .stderr(let s) = e { box.append(s) } } }
+                        catch {}
+                    }
+                    second = (task, box)
+                    // 等它開始輸出（tail -f 會先印出現有內容），最多 5 秒
+                    for _ in 0..<50 where box.text.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+                case .stop:
+                    guard let s = second else { r.error = "第二個終端機沒有在執行"; break }
+                    // 等新的輸出出現：至少 2 秒（Docker 的檔案系統上 tail -f 約每秒檢查一次），之後連續 0.5 秒沒變化就停，最多 5 秒
+                    var last = s.output.text, quiet = 0
+                    for i in 0..<50 where i < 20 || quiet < 5 {
+                        try await Task.sleep(for: .milliseconds(100))
+                        let now = s.output.text
+                        quiet = now == last ? quiet + 1 : 0; last = now
+                    }
+                    s.task.cancel()
+                    _ = await s.task.value
+                    r.output = s.output.text
+                    second = nil
                 case .run(let c):
                     for try await e in session.run(c) {
                         switch e {
@@ -140,8 +179,17 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
         onReport(report)
         reports.append(report)
     }
+    if let s = second { s.task.cancel(); _ = await s.task.value }
     _ = try? await runner.runCollecting("cd && " + chapter.teardown)
     return reports
+}
+
+/// 第二個終端機的輸出（背景 Task 寫入、主流程讀取）
+final class OutputBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _text = ""
+    var text: String { lock.withLock { _text } }
+    func append(_ s: String) { lock.withLock { _text += s } }
 }
 
 public enum ExerciseError: Error, LocalizedError {

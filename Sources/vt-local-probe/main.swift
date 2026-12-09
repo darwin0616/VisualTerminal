@@ -40,7 +40,7 @@ func pgrepCount(_ pattern: String) -> Int {
         guard let cmd = pipelineCommand(blocks) else { return "（指令為 nil）" }
         return (try? await shell.runCollecting(cmd).stdout) ?? "（執行失敗）"
     }
-    let src = b(.readFile) { $0.path = file }
+    let src = b(.readFile) { $0.paths = [file] }
     check(await out([src, b(.search) { $0.text = "error" }]) == "Error one\nerror two\n", "讀取檔案（含空白的路徑）→ 搜尋 error")
     check(await out([src, b(.search) { $0.text = "error" }, b(.countLines)]).trimmingCharacters(in: .whitespaces) == "2\n", "搜尋 → 計算行數（BSD wc）")
     _ = await out([src, b(.search) { $0.text = "x'; touch \(pwn); '" }])
@@ -58,7 +58,7 @@ func pgrepCount(_ pattern: String) -> Int {
     w.run()
     for _ in 0..<100 where w.isRunning { try? await Task.sleep(for: .milliseconds(100)) }
     check(w.log.last?.output == "Error one\nerror two\n" && w.log.last?.exitCode == 0, "run() 輸出與結束碼 0")
-    w.blocks = [b(.readFile) { $0.path = "/dev/urandom" }, b(.search) { $0.text = "vt-never-match-zz" }]
+    w.blocks = [b(.readFile) { $0.paths = ["/dev/urandom"] }, b(.search) { $0.text = "vt-never-match-zz" }]
     w.run()
     try? await Task.sleep(for: .seconds(1))
     let before = pgrepCount("vt-never-match-zz")
@@ -67,7 +67,7 @@ func pgrepCount(_ pattern: String) -> Int {
     let after = pgrepCount("vt-never-match-zz")
     check(w.log.last?.stopped == true && !w.isRunning, "stop() → 已停止")
     check(before > 0 && after == 0, "停止後管線中的 grep 也結束（停止前 \(before) 個，停止後 \(after) 個）")
-    w.blocks = [b(.readFile) { $0.path = dir.appendingPathComponent("沒有這個檔案").path }]
+    w.blocks = [b(.readFile) { $0.paths = [dir.appendingPathComponent("沒有這個檔案").path] }]
     w.run()
     for _ in 0..<50 where w.isRunning { try? await Task.sleep(for: .milliseconds(100)) }
     check(w.log.last?.exitCode == 1 && (w.log.last?.output ?? "").contains("No such file"), "stderr 與非 0 結束碼 → \(w.log.last?.exitCode.map { String($0) } ?? "nil")")

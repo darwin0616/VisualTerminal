@@ -29,6 +29,9 @@ struct LogEntry: Identifiable {
 @MainActor
 @Observable
 final class WorkspaceModel {
+    let id = UUID()
+    var title = "終端機 1"
+
     private let connection: any CommandRunner
     var blocks: [Block] = [Block(kind: .containerList)]
     var containers: [String] = []
@@ -55,6 +58,10 @@ final class WorkspaceModel {
             && (pipelineAction(blocks) != nil || pipelineCommand(blocks) != nil)
     }
 
+    var pendingIsDestructive: Bool {
+        pendingConfirmation != nil && blocks.first?.kind == .remove
+    }
+
     func start() async {
         do {
             shell = try await ShellSession.start(connection)
@@ -70,24 +77,45 @@ final class WorkspaceModel {
 
     func add(_ kind: BlockKind) {
         let block = Block(kind: kind)
+
+        if kind.isSink {
+            // 存到檔案：只能放在最後
+            if blocks.isEmpty { return }
+            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
+                return
+            }
+            if blocks.last?.kind.isSink == true {
+                blocks[blocks.count - 1] = block
+            } else {
+                blocks.append(block)
+            }
+            return
+        }
+
         if kind.isNavigation || kind.isWrite {
             blocks = [block]
             return
         }
+
         if kind.isSource {
             if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
                 blocks = [block]
             } else if blocks.first?.kind.isSource == true {
-                // 【Claude 修正】04b 規格寫錯成「整條換掉」；應和階段 02 相同：只換第一塊，保留後面的過濾
+                // 只換第一塊，保留後面的過濾
                 blocks[0] = block
             } else {
                 blocks.insert(block, at: 0)
             }
+            return
+        }
+
+        // 過濾拼塊
+        if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
+            return
+        }
+        if blocks.last?.kind.isSink == true {
+            blocks.insert(block, at: blocks.count - 1)
         } else {
-            // 過濾拼塊
-            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
-                return
-            }
             blocks.append(block)
         }
     }
@@ -98,8 +126,11 @@ final class WorkspaceModel {
 
     func move(_ id: UUID, up: Bool) {
         guard let index = blocks.firstIndex(where: { $0.id == id }) else { return }
+        // 【Claude 修正】05b 規格漏寫：存到檔案本身也不能移動（只限制了目標位置）
+        if blocks[index].kind.isSink { return }
         let target = up ? index - 1 : index + 1
         guard target >= 1, target < blocks.count else { return }
+        if blocks.last?.kind.isSink == true && target >= blocks.count - 1 { return }
         blocks.swapAt(index, target)
     }
 
@@ -128,7 +159,7 @@ final class WorkspaceModel {
             return
         }
 
-        if let first = blocks.first, first.kind.isWrite {
+        if pipelineIsWrite(blocks) {
             if let cmd = pipelineCommand(blocks) {
                 pendingConfirmation = cmd
             }

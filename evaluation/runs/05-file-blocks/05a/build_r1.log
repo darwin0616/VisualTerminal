@@ -1,0 +1,646 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project VisualTerminal.xcodeproj -scheme VisualTerminal -destination platform=macOS -derivedDataPath build build
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  swift-crypto: https://github.com/apple/swift-crypto.git @ 5.2.0
+  swift-collections: https://github.com/apple/swift-collections.git @ 1.7.6
+  swift-asn1: https://github.com/apple/swift-asn1.git @ 1.7.5
+  swift-system: https://github.com/apple/swift-system.git @ 1.9.0
+  swift-nio-ssh: https://github.com/apple/swift-nio-ssh.git @ 0.15.2
+  swift-atomics: https://github.com/apple/swift-atomics.git @ 1.3.1
+  VisualTerminal: /Users/ruankaiyan/MacProject/VisualTerminal
+  swift-nio: https://github.com/apple/swift-nio.git @ 2.105.2
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (37 targets)
+    Target 'VisualTerminal' in project 'VisualTerminal'
+        ➜ Explicit dependency on target 'VisualTerminalCore-product' in project 'VisualTerminal'
+    Target 'VisualTerminalCore-product' in project 'VisualTerminal'
+        ➜ Explicit dependency on target 'VisualTerminalCore' in project 'VisualTerminal'
+        ➜ Explicit dependency on target 'NIOSSH-product' in project 'swift-nio-ssh'
+        ➜ Explicit dependency on target 'NIOCore-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOPosix-product' in project 'swift-nio'
+    Target 'VisualTerminalCore' in project 'VisualTerminal'
+        ➜ Explicit dependency on target 'NIOSSH-product' in project 'swift-nio-ssh'
+        ➜ Explicit dependency on target 'NIOCore-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOPosix-product' in project 'swift-nio'
+    Target 'NIOPosix-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'swift-nio_NIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'NIOSSH-product' in project 'swift-nio-ssh'
+        ➜ Explicit dependency on target 'NIOSSH' in project 'swift-nio-ssh'
+        ➜ Explicit dependency on target 'NIOCore-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOFoundationCompat-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'Crypto-product' in project 'swift-crypto'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'NIOSSH' in project 'swift-nio-ssh'
+        ➜ Explicit dependency on target 'NIOCore-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOFoundationCompat-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'Crypto-product' in project 'swift-crypto'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'Crypto-product' in project 'swift-crypto'
+        ➜ Explicit dependency on target 'Crypto' in project 'swift-crypto'
+        ➜ Explicit dependency on target 'swift-crypto_Crypto' in project 'swift-crypto'
+    Target 'Crypto' in project 'swift-crypto'
+        ➜ Explicit dependency on target 'swift-crypto_Crypto' in project 'swift-crypto'
+    Target 'swift-crypto_Crypto' in project 'swift-crypto' (no dependencies)
+    Target 'NIOFoundationCompat-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOFoundationCompat' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOEmbedded' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIO' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOFoundationEssentialsCompat' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'NIOFoundationCompat' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOEmbedded' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIO' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOFoundationEssentialsCompat' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'NIOFoundationEssentialsCompat' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'NIO' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOEmbedded' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'NIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'swift-nio_NIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOPosix' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'swift-nio_NIOPosix' in project 'swift-nio' (no dependencies)
+    Target 'CNIOPosix' in project 'swift-nio' (no dependencies)
+    Target 'NIOEmbedded' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'NIOConcurrencyHelpers-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+    Target 'NIOCore-product' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'NIOCore' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+        ➜ Explicit dependency on target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIOBase64' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOOpenBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOFreeBSD' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIODarwin' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOLinux' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWindows' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOWASI' in project 'swift-nio'
+        ➜ Explicit dependency on target '_NIODataStructures' in project 'swift-nio'
+        ➜ Explicit dependency on target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'Atomics-product' in project 'swift-atomics'
+    Target 'Atomics-product' in project 'swift-atomics'
+        ➜ Explicit dependency on target 'Atomics' in project 'swift-atomics'
+        ➜ Explicit dependency on target '_AtomicsShims' in project 'swift-atomics'
+    Target 'Atomics' in project 'swift-atomics'
+        ➜ Explicit dependency on target '_AtomicsShims' in project 'swift-atomics'
+    Target '_AtomicsShims' in project 'swift-atomics' (no dependencies)
+    Target 'DequeModule-product' in project 'swift-collections'
+        ➜ Explicit dependency on target 'DequeModule' in project 'swift-collections'
+        ➜ Explicit dependency on target 'InternalCollectionsUtilities' in project 'swift-collections'
+        ➜ Explicit dependency on target 'SpanPreview' in project 'swift-collections'
+    Target 'DequeModule' in project 'swift-collections'
+        ➜ Explicit dependency on target 'InternalCollectionsUtilities' in project 'swift-collections'
+        ➜ Explicit dependency on target 'SpanPreview' in project 'swift-collections'
+    Target 'SpanPreview' in project 'swift-collections'
+        ➜ Explicit dependency on target 'InternalCollectionsUtilities' in project 'swift-collections'
+    Target 'InternalCollectionsUtilities' in project 'swift-collections' (no dependencies)
+    Target '_NIODataStructures' in project 'swift-nio' (no dependencies)
+    Target 'CNIOWASI' in project 'swift-nio' (no dependencies)
+    Target 'CNIOWindows' in project 'swift-nio' (no dependencies)
+    Target 'CNIOLinux' in project 'swift-nio' (no dependencies)
+    Target 'CNIODarwin' in project 'swift-nio' (no dependencies)
+    Target 'CNIOFreeBSD' in project 'swift-nio' (no dependencies)
+    Target 'CNIOOpenBSD' in project 'swift-nio' (no dependencies)
+    Target '_NIOBase64' in project 'swift-nio' (no dependencies)
+    Target 'NIOConcurrencyHelpers' in project 'swift-nio'
+        ➜ Explicit dependency on target 'CNIOAtomics' in project 'swift-nio'
+    Target 'CNIOAtomics' in project 'swift-nio' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
+
+SwiftDriver VisualTerminal normal arm64 com.apple.xcode.tools.swift.compiler (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name VisualTerminal -Onone @/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal.SwiftFileList -DDEBUG -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-atomics/Sources/_AtomicsShims/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOPosix/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOWASI/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOFreeBSD/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOWindows/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIODarwin/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOLinux/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOOpenBSD/include/module.modulemap -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -target arm64-apple-macos15.0 -g -module-cache-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 6 -I /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug -F /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/PackageFrameworks -F /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug -c -j12 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -output-file-map /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/ModuleCache.noindex -sdk-module-cache-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /Users/ruankaiyan/MacProject/VisualTerminal/App/build/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal_const_extract_protocols.json -Xcc -iquote -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/VisualTerminal-generated-files.hmap -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/VisualTerminal-own-target-headers.hmap -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/VisualTerminal-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal-d6c7194ac5f23e36c439ba18f7abc6fb-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/VisualTerminal-project-headers.hmap -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-atomics/Sources/_AtomicsShims/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOPosix/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOWASI/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOFreeBSD/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOWindows/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIODarwin/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOLinux/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOOpenBSD/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/DerivedSources-normal/arm64 -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/DerivedSources/arm64 -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal-Swift.h -working-directory /Users/ruankaiyan/MacProject/VisualTerminal/App -experimental-emit-module-separately -disable-cmo
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_AvailabilityInternal-25HU1HWALLTU4K34S7V3XSURH.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_AvailabilityInternal-25HU1HWALLTU4K34S7V3XSURH.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_float-DNW393A4JLT98CUTKM0OVLJP6.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_float-DNW393A4JLT98CUTKM0OVLJP6.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-AA1QYCX5O8BTGQXH0YKFSN74R.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-AA1QYCX5O8BTGQXH0YKFSN74R.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stddef-GQXZE7GTI5WI5NGROVPNGUCQ.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stddef-GQXZE7GTI5WI5NGROVPNGUCQ.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stddef-693GX240YZZE8AWQC2HMVJ4FF.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stddef-693GX240YZZE8AWQC2HMVJ4FF.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrcheck-DTGO0F7DUM6AYR2HJZ29NGWB9.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrcheck-DTGO0F7DUM6AYR2HJZ29NGWB9.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdarg-EAW3C0198HX2E9M661TGDHGUU.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdarg-EAW3C0198HX2E9M661TGDHGUU.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrcheck-EK86WP537JNA5CNB7SH7JXW6P.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrcheck-EK86WP537JNA5CNB7SH7JXW6P.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-3FNGWEZZ2PMTTVE231QWOUORH.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-3FNGWEZZ2PMTTVE231QWOUORH.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdarg-D0H47FYQ5VAXYO974FOPA5DBO.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdarg-D0H47FYQ5VAXYO974FOPA5DBO.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stddef-94MRVXA4QTIFUK19IULP4AJ26.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stddef-94MRVXA4QTIFUK19IULP4AJ26.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_AvailabilityInternal-B50B1K6S06TIQTZCP3ZW43H4M.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_AvailabilityInternal-B50B1K6S06TIQTZCP3ZW43H4M.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdarg-X3F3P9P61A1S6CNF355YU7I6.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdarg-X3F3P9P61A1S6CNF355YU7I6.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrcheck-6FOH1SBTULO48VEV9748E53DU.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrcheck-6FOH1SBTULO48VEV9748E53DU.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_float-BU4L0XKXGB3RUYTOI15KAC61Q.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_float-BU4L0XKXGB3RUYTOI15KAC61Q.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_float-BOFABYFAQQ0WGLOI03GP50T62.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_float-BOFABYFAQQ0WGLOI03GP50T62.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_AvailabilityInternal-749P39X1744NW2MRPNZO32QX8.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_AvailabilityInternal-749P39X1744NW2MRPNZO32QX8.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-485ZJWWDXSGOHYOCESUVQ6ZMT.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-485ZJWWDXSGOHYOCESUVQ6ZMT.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-30EN91N16VST8AAZ3B647KXH8.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-30EN91N16VST8AAZ3B647KXH8.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-7Y9UR1LEI1XO8JD69W1R4PMN1.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-7Y9UR1LEI1XO8JD69W1R4PMN1.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-4E039QYR2YYZ2N8QN29M7DS4K.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-4E039QYR2YYZ2N8QN29M7DS4K.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-1QXFY9IOTAE1OMNW9CWWSPOI5.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-1QXFY9IOTAE1OMNW9CWWSPOI5.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_limits-1VQX99QQ58VVS734V6WJQWXJE.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_limits-1VQX99QQ58VVS734V6WJQWXJE.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-B6T3WUGLRP12P16R1E4040J0L.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-B6T3WUGLRP12P16R1E4040J0L.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-EW7EP0HPOXV1UHSM69R1EKSNU.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-EW7EP0HPOXV1UHSM69R1EKSNU.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-AC6C7OTYILRGTXJ38PYJQ1F41.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-AC6C7OTYILRGTXJ38PYJQ1F41.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-1ZWJ581KO61XZTPR30J3OH7KF.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-1ZWJ581KO61XZTPR30J3OH7KF.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-53F3FD7K6MN86S0AJX8CHYJ5M.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-53F3FD7K6MN86S0AJX8CHYJ5M.scan
+
+CompileC /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/_AtomicsShims.o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-atomics/Sources/_AtomicsShims/src/_AtomicsShims.c normal arm64 c com.apple.compilers.llvm.clang.1_0.compiler (in target '_AtomicsShims' from project 'swift-atomics')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj
+    
+    Using response file: /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c -ivfsstatcache /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -target arm64-apple-macos12.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -w -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -fstrict-aliasing -Wdeprecated-declarations -Wno-sign-conversion -Wno-infinite-recursion -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-semicolon-before-method-body -index-store-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Index.noindex/DataStore @/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp -MMD -MT dependencies -MF /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/_AtomicsShims.d --serialize-diagnostics /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/_AtomicsShims.dia -c /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-atomics/Sources/_AtomicsShims/src/_AtomicsShims.c -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/_AtomicsShims.o -index-unit-output-path /swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/_AtomicsShims.o
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdatomic-1YM3KWZTOZPALAO3QO8YR74LO.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdatomic-1YM3KWZTOZPALAO3QO8YR74LO.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-3IUO3L0W5EHRRL5EN7JGMM1O6.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-3IUO3L0W5EHRRL5EN7JGMM1O6.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-1EW9N4MVZZOZ3LMDP9GA5IVPC.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-1EW9N4MVZZOZ3LMDP9GA5IVPC.scan
+
+Ld /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/_AtomicsShims.o normal (in target '_AtomicsShims' from project 'swift-atomics')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-atomics
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos12.0 -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -O0 -w -Xlinker -no_warn_duplicate_libraries -F/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug -iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -filelist /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/_AtomicsShims.LinkFileList -nostdlib -Xlinker -object_path_lto -Xlinker /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/_AtomicsShims_lto.o -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-atomics.build/Debug/_AtomicsShims-t.build/Objects-normal/arm64/_AtomicsShims_dependency_info.dat -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/_AtomicsShims.o
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-6B0OKV3S62QSM1VM4M343CWFC.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-6B0OKV3S62QSM1VM4M343CWFC.scan
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-3GTRIVIFW5CGXMVXOXL3Y4JR.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-3GTRIVIFW5CGXMVXOXL3Y4JR.scan
+
+CompileC /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/event_loop_id.o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOPosix/event_loop_id.c normal arm64 c com.apple.compilers.llvm.clang.1_0.compiler (in target 'CNIOPosix' from project 'swift-nio')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj
+    
+    Using response file: /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c -ivfsstatcache /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -target arm64-apple-macos12.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -w -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -fstrict-aliasing -Wdeprecated-declarations -Wno-sign-conversion -Wno-infinite-recursion -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-semicolon-before-method-body -index-store-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Index.noindex/DataStore @/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp -MMD -MT dependencies -MF /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/event_loop_id.d --serialize-diagnostics /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/event_loop_id.dia -c /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOPosix/event_loop_id.c -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/event_loop_id.o -index-unit-output-path /swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/event_loop_id.o
+
+PrecompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/Darwin-E6Q4FPMUVCXW39D91ZJB8UKUB.scan
+    cd /
+    builtin-precompileModule /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/Darwin-E6Q4FPMUVCXW39D91ZJB8UKUB.scan
+
+CompileC /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/src/c-atomics.c normal arm64 c com.apple.compilers.llvm.clang.1_0.compiler (in target 'CNIOAtomics' from project 'swift-nio')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj
+    
+    Using response file: /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c -ivfsstatcache /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -target arm64-apple-macos12.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -w -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -fstrict-aliasing -Wdeprecated-declarations -Wno-sign-conversion -Wno-infinite-recursion -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-semicolon-before-method-body -index-store-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Index.noindex/DataStore @/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp -MMD -MT dependencies -MF /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.d --serialize-diagnostics /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.dia -c /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/src/c-atomics.c -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.o -index-unit-output-path /swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.o
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -cc1 -Wundef-prefix\=TARGET_OS_ -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -w -ferror-limit 19 -serialize-diagnostic-file /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.dia -Wdeprecated-objc-isa-usage -Werror\=deprecated-objc-isa-usage -Werror\=implicit-function-declaration -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-implicit-fallthrough -Wdeprecated-declarations -Wno-sign-conversion -Wno-infinite-recursion -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-semicolon-before-method-body -Wno-elaborated-enum-base -Wno-error\=allocator-wrappers -index-store-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Index.noindex/DataStore -index-unit-output-path /swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.o -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/include/module.modulemap -fmodule-map-file\=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/DarwinFoundation2.modulemap -fmodule-map-file\=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/module.modulemap -fmodule-map-file\=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/DarwinFoundation3.modulemap -fmodule-map-file\=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/module.modulemap -fmodule-map-file\=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/module.modulemap -fmodule-map-file\=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include/module.modulemap -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.o -disable-free -emit-obj -x c /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/src/c-atomics.c -target-abi darwinpcs -target-cpu apple-m1 -target-feature +v8.5a -target-feature +aes -target-feature +altnzcv -target-feature +ccdp -target-feature +ccpp -target-feature +complxnum -target-feature +crc -target-feature +dotprod -target-feature +flagm -target-feature +fp-armv8 -target-feature +fp16fml -target-feature +fptoint -target-feature +fullfp16 -target-feature +jsconv -target-feature +lse -target-feature +neon -target-feature +pauth -target-feature +perfmon -target-feature +predres -target-feature +ras -target-feature +rcpc -target-feature +rdm -target-feature +sb -target-feature +sha2 -target-feature +sha3 -target-feature +specrestrict -target-feature +ssbs -triple arm64-apple-macosx12.0.0 -target-linker-version 27033.1 -target-sdk-version\=27.2 -fmodules-validate-system-headers -fno-modulemap-allow-subdirectory-search -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -resource-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21 -fmodule-format\=obj -fmodule-file\=_Builtin_inttypes\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-6B0OKV3S62QSM1VM4M343CWFC.pcm -fmodule-file\=_Builtin_stdatomic\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdatomic-1YM3KWZTOZPALAO3QO8YR74LO.pcm -fmodule-file\=_Builtin_stdbool\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-485ZJWWDXSGOHYOCESUVQ6ZMT.pcm -fmodule-file\=_Builtin_stdint\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-53F3FD7K6MN86S0AJX8CHYJ5M.pcm -fmodule-file\=_DarwinFoundation2\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-B6T3WUGLRP12P16R1E4040J0L.pcm -fmodule-file\=_DarwinFoundation3\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-3IUO3L0W5EHRRL5EN7JGMM1O6.pcm -I /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/include -I /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/include -I /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/DerivedSources-normal/arm64 -I /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/DerivedSources/arm64 -I /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/DerivedSources -F /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug -iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -internal-isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/usr/local/include -internal-isystem /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/include -internal-externc-isystem /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/usr/include -internal-externc-isystem /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/include -internal-iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/Frameworks -internal-iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/System/Library/SubFrameworks -internal-iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/Library/Frameworks -ivfsstatcache /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -std\=gnu17 -fskip-odr-check-in-gmf -fmodules -fmodule-name\=CNIOAtomics -fno-implicit-modules -fmax-type-align\=16 -fpascal-strings -fstack-check -fvisibility-inlines-hidden-static-local-var -mdarwin-stkchk-strong-link -fno-odr-hash-protocols -pic-level 2 -fencode-extended-block-signature -stack-protector 1 -fgnuc-version\=4.2.1 -fblocks -fno-convergent-functions -ffp-contract\=on -fclang-abi-compat\=4.0 -fno-experimental-relative-c++-abi-vtables -fno-file-reproducible -clang-vendor-feature\=+disableNonDependentMemberExprInCurrentInstantiation -clang-vendor-feature\=+enableAggressiveVLAFolding -clang-vendor-feature\=+revert09abecef7bbf -clang-vendor-feature\=+thisNoAlignAttr -clang-vendor-feature\=+thisNoNullAttr -clang-vendor-feature\=+disableAtImportPrivateFrameworkInImplementationError -O0 -fno-assume-unique-vtables -fdebug-compilation-dir\=/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj -fcoverage-compilation-dir\=/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj -fcommon -fdwarf2-cfi-asm -fobjc-msgsend-selector-stubs -fregister-global-dtors-with-atexit -fno-strict-return -dwarf-version\=4 -debugger-tuning\=lldb -disable-llvm-verifier -dwarf-ext-refs -funwind-tables\=1 -enable-tlsdesc -clear-ast-before-backend -discard-value-names -main-file-name c-atomics.c -mframe-pointer\=non-leaf -debug-info-kind\=standalone -fno-loop-interchange -fdiagnostics-hotness-threshold\=0 -fdiagnostics-misexpect-tolerance\=0 -D DEBUG\=1 -D SWIFT_PACKAGE -D Xcode -D _GNU_SOURCE -fdefine-target-os-macros -MT dependencies -dependency-file /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOAtomics-t.build/Objects-normal/arm64/c-atomics.d -skip-unused-modulemap-deps -module-file-deps\=direct -fdepfile-entry\=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk/SDKSettings.json
+
+Ld /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/CNIOPosix.o normal (in target 'CNIOPosix' from project 'swift-nio')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos12.0 -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -O0 -w -Xlinker -no_warn_duplicate_libraries -F/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug -iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -filelist /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/CNIOPosix.LinkFileList -nostdlib -Xlinker -object_path_lto -Xlinker /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/CNIOPosix_lto.o -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIOPosix-t.build/Objects-normal/arm64/CNIOPosix_dependency_info.dat -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/CNIOPosix.o
+
+SwiftCompile normal arm64 Compiling\ ConnectView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/ConnectView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/ConnectView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile ConnectView.swift
+
+SwiftCompile normal arm64 Compiling\ OutputLogView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/OutputLogView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/OutputLogView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile OutputLogView.swift
+
+SwiftCompile normal arm64 Compiling\ BlockPaletteView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/BlockPaletteView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/BlockPaletteView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile BlockPaletteView.swift
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ VisualTerminal (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    
+
+SwiftCompile normal arm64 Compiling\ SessionModel.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/SessionModel.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/SessionModel.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile SessionModel.swift
+
+SwiftCompile normal arm64 Compiling\ PipelineEditorView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/PipelineEditorView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/PipelineEditorView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile PipelineEditorView.swift
+
+SwiftCompile normal arm64 Compiling\ WorkspaceModel.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceModel.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceModel.swift:167:51: error: cannot find type 'DirectoryAction' in scope
+165 |     }
+166 | 
+167 |     private func executeDirectoryAction(_ action: DirectoryAction, entryID: UUID) async {
+    |                                                   `- error: cannot find type 'DirectoryAction' in scope
+168 |         guard let shell else {
+169 |             setOutput("尚未連線到工作階段\n", exitCode: 1, to: entryID)
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceModel.swift:55:40: warning: comparing non-optional value of type 'String' to 'nil' always returns true
+ 53 |         shell != nil
+ 54 |             && !isRunning
+ 55 |             && (pipelineAction(blocks) != nil || pipelineCommand(blocks) != nil)
+    |                                        `- warning: comparing non-optional value of type 'String' to 'nil' always returns true
+ 56 |     }
+ 57 | 
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceModel.swift:119:51: warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+117 | 
+118 |         if let action = pipelineAction(blocks) {
+119 |             let display = pipelineDisplay(blocks) ?? ""
+    |                                                   `- warning: left side of nil coalescing operator '??' has non-optional type 'String', so the right side is never used
+120 |             let entry = LogEntry(command: display, directory: cwdDisplay)
+121 |             log.append(entry)
+
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceModel.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile WorkspaceModel.swift
+
+SwiftCompile normal arm64 Compiling\ VisualTerminalApp.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/VisualTerminalApp.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/VisualTerminalApp.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile VisualTerminalApp.swift
+
+SwiftCompile normal arm64 Compiling\ WorkspaceView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile WorkspaceView.swift
+
+SwiftCompile normal arm64 Compiling\ Blocks.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:122:21: error: cannot infer contextual base in reference to member 'source'
+120 |         case .containerList, .containerLogs, .readFile, .currentDirectory, .listDirectory, .manual,
+121 |              .text, .fileType, .download, .touchFile, .copy, .move, .remove, .rename:
+122 |             return .source == .source && category == .source ? .source : categoryForSource
+    |                     `- error: cannot infer contextual base in reference to member 'source'
+123 |         default:
+124 |             return categoryForSource
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:318:31: error: value of type 'String' has no member 'trimmingWhitespace'
+316 |             return "docker ps --format '{{.\(fmt)}}'"
+317 |         case .containerLogs:
+318 |             let c = container.trimmingWhitespace()
+    |                               `- error: value of type 'String' has no member 'trimmingWhitespace'
+319 |             guard !c.isEmpty else { return nil }
+320 |             return "docker logs --tail \(count) " + ShellQuote.quote(c)
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:342:26: error: value of type 'String' has no member 'trimmingWhitespace'
+340 |             return needsDashDash ? "\(name) -- \(quoted)" : "\(name) \(quoted)"
+341 |         case .search:
+342 |             let t = text.trimmingWhitespace()
+    |                          `- error: value of type 'String' has no member 'trimmingWhitespace'
+343 |             guard !t.isEmpty else { return nil }
+344 |             var parts = ["grep"]
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:391:30: error: value of type 'String' has no member 'trimmingWhitespace'
+389 |             case .root: return "cd /"
+390 |             case .path:
+391 |                 let p = path.trimmingWhitespace()
+    |                              `- error: value of type 'String' has no member 'trimmingWhitespace'
+392 |                 guard !p.isEmpty else { return nil }
+393 |                 return "cd " + ShellQuote.path(p)
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:398:30: error: value of type 'String' has no member 'trimmingWhitespace'
+396 |             switch stackAction {
+397 |             case .push:
+398 |                 let p = path.trimmingWhitespace()
+    |                              `- error: value of type 'String' has no member 'trimmingWhitespace'
+399 |                 guard !p.isEmpty else { return nil }
+400 |                 return "pushd " + ShellQuote.path(p)
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:405:26: error: value of type 'String' has no member 'trimmingWhitespace'
+403 |             }
+404 |         case .makeDirectory:
+405 |             let p = path.trimmingWhitespace()
+    |                          `- error: value of type 'String' has no member 'trimmingWhitespace'
+406 |             guard !p.isEmpty else { return nil }
+407 |             return "mkdir" + (createParents ? " -p" : "") + " " + ShellQuote.path(p)
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:409:26: error: value of type 'String' has no member 'trimmingWhitespace'
+407 |             return "mkdir" + (createParents ? " -p" : "") + " " + ShellQuote.path(p)
+408 |         case .removeDirectory:
+409 |             let p = path.trimmingWhitespace()
+    |                          `- error: value of type 'String' has no member 'trimmingWhitespace'
+410 |             guard !p.isEmpty else { return nil }
+411 |             return "rmdir" + (createParents ? " -p" : "") + " " + ShellQuote.path(p)
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:413:27: error: value of type 'String' has no member 'trimmingWhitespace'
+411 |             return "rmdir" + (createParents ? " -p" : "") + " " + ShellQuote.path(p)
+412 |         case .manual:
+413 |             let t = topic.trimmingWhitespace()
+    |                           `- error: value of type 'String' has no member 'trimmingWhitespace'
+414 |             guard !t.isEmpty else { return nil }
+415 |             switch manualMode {
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:431:26: error: value of type 'String' has no member 'trimmingWhitespace'
+429 |             return "cat " + ShellQuote.heredoc(t).redirect
+430 |         case .saveToFile:
+431 |             let p = path.trimmingWhitespace()
+    |                          `- error: value of type 'String' has no member 'trimmingWhitespace'
+432 |             guard !p.isEmpty else { return nil }
+433 |             return (append ? ">> " : "> ") + ShellQuote.path(p)
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:441:25: error: value of type 'String' has no member 'trimmingWhitespace'
+439 |             return needsDashDash ? "file -- \(quoted)" : "file \(quoted)"
+440 |         case .download:
+441 |             let u = url.trimmingWhitespace()
+    |                         `- error: value of type 'String' has no member 'trimmingWhitespace'
+442 |             guard u.hasPrefix("http://") || u.hasPrefix("https://") || u.hasPrefix("ftp://") else { return nil }
+443 |             return "wget " + ShellQuote.quote(u)
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:460:28: error: value of type 'String' has no member 'trimmingWhitespace'
+458 |         case .copy:
+459 |             let srcs = cleanedPaths()
+460 |             let dst = path.trimmingWhitespace()
+    |                            `- error: value of type 'String' has no member 'trimmingWhitespace'
+461 |             guard !srcs.isEmpty, !dst.isEmpty else { return nil }
+462 |             var cmd = "cp"
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:470:28: error: value of type 'String' has no member 'trimmingWhitespace'
+468 |         case .move:
+469 |             let srcs = cleanedPaths()
+470 |             let dst = path.trimmingWhitespace()
+    |                            `- error: value of type 'String' has no member 'trimmingWhitespace'
+471 |             guard !srcs.isEmpty, !dst.isEmpty else { return nil }
+472 |             var cmd = "mv"
+
+/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift:495:38: error: cannot convert value of type 'Character' to expected argument type 'Unicode.Scalar'
+493 |             var pattern = ""
+494 |             for ch in text {
+495 |                 if specials.contains(ch) { pattern.append("\\") }
+    |                                      `- error: cannot convert value of type 'Character' to expected argument type 'Unicode.Scalar'
+496 |                 pattern.append(ch)
+497 |             }
+Failed frontend command:
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend -frontend -c /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/BlockPaletteView.swift -primary-file /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/ConnectView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/ConnectedView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/OutputLogView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/PipelineEditorView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/RootView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/SessionModel.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/VisualTerminalApp.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceModel.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/WorkspaceView.swift -emit-dependencies-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/Blocks.d -emit-const-values-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/Blocks.swiftconstvalues -emit-reference-dependencies-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/Blocks.swiftdeps -serialize-diagnostics-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/Blocks.dia -target arm64-apple-macos15.0 -disable-cross-import-overlay-search -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libFoundationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#FoundationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libObservationMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#ObservationMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libPreviewsMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#PreviewsMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#SwiftMacros -load-resolved-plugin /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib\#/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/usr/bin/swift-plugin-server\#SwiftUIMacros -disable-implicit-swift-modules -Xcc -fno-implicit-modules -Xcc -fno-implicit-module-maps -explicit-swift-module-map-file /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal-dependencies-1.json -Xllvm -aarch64-use-tbi -enable-objc-interop -stack-check -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -I /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug -F /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/PackageFrameworks -F /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug -module-cache-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -no-color-diagnostics -Xcc -fno-color-diagnostics -enable-testing -g -debug-info-format\=dwarf -dwarf-version\=5 -swift-version 6 -Onone -D DEBUG -serialize-debugging-options -enable-experimental-feature DebugDescriptionMacro -empty-abi-descriptor -validate-clang-modules-once -clang-build-session-file /Users/ruankaiyan/MacProject/VisualTerminal/App/build/ModuleCache.noindex/Session.modulevalidation -Xcc -working-directory -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App -enable-anonymous-context-mangled-names -file-compilation-dir /Users/ruankaiyan/MacProject/VisualTerminal/App -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-atomics/Sources/_AtomicsShims/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOPosix/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOWASI/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOFreeBSD/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOWindows/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIODarwin/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOLinux/include/module.modulemap -Xcc -fmodule-map-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOOpenBSD/include/module.modulemap -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -Xcc -ivfsstatcache -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -Xcc -iquote -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/VisualTerminal-generated-files.hmap -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/VisualTerminal-own-target-headers.hmap -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/VisualTerminal-all-non-framework-target-headers.hmap -Xcc -ivfsoverlay -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal-d6c7194ac5f23e36c439ba18f7abc6fb-VFS/all-product-headers.yaml -Xcc -iquote -Xcc /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/VisualTerminal-project-headers.hmap -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-atomics/Sources/_AtomicsShims/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOPosix/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOWASI/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOFreeBSD/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOAtomics/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOWindows/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIODarwin/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOLinux/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIOOpenBSD/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/include -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/DerivedSources-normal/arm64 -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/DerivedSources/arm64 -Xcc -I/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/DerivedSources -Xcc -DDEBUG\=1 -no-auto-bridging-header-chaining -module-name VisualTerminal -const-gather-protocols-file /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal_const_extract_protocols.json -disable-clang-spi -clang-target arm64-apple-macos27.2 -target-sdk-version 27.2 -target-sdk-name macosx27.2 -in-process-plugin-server-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/libSwiftInProcPluginServer.dylib -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/Blocks.o -debug-module-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/VisualTerminal.swiftmodule -index-unit-output-path /VisualTerminal.build/Debug/VisualTerminal.build/Objects-normal/arm64/Blocks.o -index-store-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Index.noindex/DataStore -index-system-modules
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile Blocks.swift
+
+SwiftCompile normal arm64 Compiling\ ConnectedView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/ConnectedView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/ConnectedView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile ConnectedView.swift
+
+CompileC /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/shim.o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIODarwin/shim.c normal arm64 c com.apple.compilers.llvm.clang.1_0.compiler (in target 'CNIODarwin' from project 'swift-nio')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj
+    
+    Using response file: /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c -ivfsstatcache /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -target arm64-apple-macos12.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/Users/ruankaiyan/MacProject/VisualTerminal/App/build/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -w -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -fstrict-aliasing -Wdeprecated-declarations -Wno-sign-conversion -Wno-infinite-recursion -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-semicolon-before-method-body -index-store-path /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Index.noindex/DataStore @/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/7187679823f38a2a940e0043cdf9d637-common-args.resp -MMD -MT dependencies -MF /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/shim.d --serialize-diagnostics /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/shim.dia -c /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio/Sources/CNIODarwin/shim.c -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/shim.o -index-unit-output-path /swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/shim.o
+
+SwiftDriverJobDiscovery normal arm64 Compiling ConnectedView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 Compiling\ RootView.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/RootView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+
+SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/RootView.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App
+    builtin-SwiftPerFileCompile RootView.swift
+
+Ld /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/CNIODarwin.o normal (in target 'CNIODarwin' from project 'swift-nio')
+    cd /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SourcePackages/checkouts/swift-nio
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-macos12.0 -r -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -O0 -w -Xlinker -no_warn_duplicate_libraries -F/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug -iframework /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks -filelist /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/CNIODarwin.LinkFileList -nostdlib -Xlinker -object_path_lto -Xlinker /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/CNIODarwin_lto.o -Xlinker -no_deduplicate -Xlinker -dependency_info -Xlinker /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/swift-nio.build/Debug/CNIODarwin-t.build/Objects-normal/arm64/CNIODarwin_dependency_info.dat -o /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Products/Debug/CNIODarwin.o
+
+PruneExplicitPrecompiledModules /Users/ruankaiyan/MacProject/VisualTerminal/App/build/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/ruankaiyan/MacProject/VisualTerminal/App/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00008152-001A798E24814036, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00008152-001A798E24814036, name:My Mac }
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 Compiling\ Blocks.swift /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+	SwiftCompile normal arm64 /Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal/Blocks.swift (in target 'VisualTerminal' from project 'VisualTerminal' at path '/Users/ruankaiyan/MacProject/VisualTerminal/App/VisualTerminal.xcodeproj')
+	Building project VisualTerminal with scheme VisualTerminal
+(3 failures)

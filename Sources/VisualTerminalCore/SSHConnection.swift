@@ -111,8 +111,13 @@ public final class SSHConnection: CommandRunner, @unchecked Sendable {
                 }
                 promise.futureResult.whenFailure { continuation.finish(throwing: SSHError.channelFailed($0.localizedDescription)) }
                 continuation.onTermination = { reason in
-                    if case .cancelled = reason {  // 使用者按停止：關閉這個指令的 channel
-                        promise.futureResult.whenSuccess { $0.close(promise: nil) }
+                    if case .cancelled = reason {
+                        // 使用者按停止：先送 Ctrl-C（INT 訊號）結束遠端的指令，再關閉這個指令的 channel。
+                        // 只關 channel 的話，像 tail -f 這種不會自己結束的指令會留在伺服器上，直到下次輸出才因 SIGPIPE 結束
+                        promise.futureResult.whenSuccess { child in
+                            child.triggerUserOutboundEvent(SSHChannelRequestEvent.SignalRequest(signal: "INT"))
+                                .whenComplete { _ in child.close(promise: nil) }
+                        }
                     }
                 }
             }
@@ -248,8 +253,16 @@ final class ExecHandler: ChannelDuplexHandler, @unchecked Sendable {
 
     func channelActive(context: ChannelHandlerContext) {
         let exec = SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true)
-        context.triggerUserOutboundEvent(exec).whenFailure { [continuation] in
-            continuation.finish(throwing: SSHError.channelFailed($0.localizedDescription))
+        let channel = context.channel
+        context.triggerUserOutboundEvent(exec).whenComplete { [continuation] result in
+            switch result {
+            case .failure(let error):
+                continuation.finish(throwing: SSHError.channelFailed(error.localizedDescription))
+            case .success:
+                // 指令沒有鍵盤輸入：立刻送出 EOF（和 LocalShell 的 /dev/null 相同）。
+                // 否則會讀輸入的指令（more、沒給檔名的 cat…）會永遠等下去
+                channel.close(mode: .output, promise: nil)
+            }
         }
         context.fireChannelActive()
     }

@@ -1,0 +1,59 @@
+{
+  "step": "steps/05a-file-blocks.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": false,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "Blocks.swift"
+      ],
+      "build_ok": false,
+      "errors": 1,
+      "seconds": 1426.7,
+      "eval_count": 16384,
+      "prompt_eval_count": 12366,
+      "done_reason": "length"
+    },
+    {
+      "round": 1,
+      "files": [
+        "Blocks.swift"
+      ],
+      "build_ok": false,
+      "errors": 14,
+      "seconds": 1425.7,
+      "eval_count": 16384,
+      "prompt_eval_count": 8188,
+      "done_reason": "length"
+    },
+    {
+      "round": 2,
+      "files": [
+        "Blocks.swift",
+        "WorkspaceModel.swift"
+      ],
+      "build_ok": false,
+      "errors": 6,
+      "seconds": 1235.0,
+      "eval_count": 13829,
+      "prompt_eval_count": 14004,
+      "done_reason": "stop"
+    },
+    {
+      "round": 3,
+      "files": [
+        "BlockPaletteView.swift",
+        "PipelineEditorView.swift",
+        "WorkspaceModel.swift"
+      ],
+      "build_ok": false,
+      "errors": 1,
+      "seconds": 741.1,
+      "eval_count": 8525,
+      "prompt_eval_count": 11472,
+      "done_reason": "stop"
+    }
+  ]
+}

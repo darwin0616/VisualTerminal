@@ -119,14 +119,17 @@ func step(from blocks: [Block]) -> ExerciseStep? {
     same(pipelineDisplay(ls(l: true)), "ls -l", "pipelineDisplay：一般管線")
 
     print("\n== 6. 分類")
-    let k = BlockKind.allCases
-    check(k.count == 17, "共 17 種拼塊（\(k.count)）")
+    // 階段 05 起共 26 種、6 個分類（完整檢查見 vt-file-blocks 第 5 段）；這裡只確認階段 04 的 17 種性質不變
+    let k: [BlockKind] = [.containerList, .containerLogs, .readFile, .search, .replace, .head, .tail, .countLines, .sort, .unique,
+                          .currentDirectory, .listDirectory, .changeDirectory, .directoryStack, .makeDirectory, .removeDirectory, .manual]
+    check(Set(k).count == 17 && Set(k).isSubset(of: Set(BlockKind.allCases)), "階段 04 的 17 種都還在")
     check(Set(k.filter(\.isNavigation)) == [.changeDirectory, .directoryStack], "isNavigation")
     check(Set(k.filter(\.isWrite)) == [.makeDirectory, .removeDirectory], "isWrite")
     check(Set(k.filter(\.isSource)) == [.containerList, .containerLogs, .readFile, .currentDirectory, .listDirectory, .makeDirectory, .removeDirectory, .manual], "isSource")
     check(k.filter { $0.category == .directory }.count == 6 && k.filter { $0.category == .help } == [.manual]
           && k.filter { $0.category == .filter }.count == 7, "category")
-    check(BlockCategory.allCases.map(\.title) == ["資料來源", "過濾與處理", "目錄", "說明"], "分類名稱")
+    check(Array(BlockCategory.allCases.map(\.title).prefix(2)) == ["資料來源", "過濾與處理"] && BlockCategory.allCases.map(\.title).contains("目錄")
+          && BlockCategory.allCases.map(\.title).last == "說明", "分類名稱")
     check(k.allSatisfy { !$0.title.isEmpty && !$0.symbol.isEmpty && !$0.summary.isEmpty }, "每種都有名稱、圖示、說明")
 
     try await workspace()
@@ -215,7 +218,7 @@ func step(from blocks: [Block]) -> ExerciseStep? {
     m.blocks = [b(.search) { $0.text = "x" }]
     m.add(.readFile); check(m.blocks.map(\.kind) == [.readFile, .search], "只有過濾時，資料來源插在最前面")
 
-    m.blocks = [b(.readFile) { $0.path = "/dev/urandom" }, b(.search) { $0.text = "vt-never-match" }]
+    m.blocks = [b(.readFile) { $0.paths = ["/dev/urandom"] }, b(.search) { $0.text = "vt-never-match" }]
     m.run()
     try await Task.sleep(for: .seconds(1))
     m.stop(); await waitIdle(m)

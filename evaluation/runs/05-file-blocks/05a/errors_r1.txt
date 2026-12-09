@@ -1,0 +1,28 @@
+WorkspaceModel.swift:167: error: cannot find type 'DirectoryAction' in scope
+    private func executeDirectoryAction(_ action: DirectoryAction, entryID: UUID) async {
+Blocks.swift:122: error: cannot infer contextual base in reference to member 'source'
+    return .source == .source && category == .source ? .source : categoryForSource
+Blocks.swift:318: error: value of type 'String' has no member 'trimmingWhitespace'
+    let c = container.trimmingWhitespace()
+Blocks.swift:342: error: value of type 'String' has no member 'trimmingWhitespace'
+    let t = text.trimmingWhitespace()
+Blocks.swift:391: error: value of type 'String' has no member 'trimmingWhitespace'
+    let p = path.trimmingWhitespace()
+Blocks.swift:398: error: value of type 'String' has no member 'trimmingWhitespace'
+    let p = path.trimmingWhitespace()
+Blocks.swift:405: error: value of type 'String' has no member 'trimmingWhitespace'
+    let p = path.trimmingWhitespace()
+Blocks.swift:409: error: value of type 'String' has no member 'trimmingWhitespace'
+    let p = path.trimmingWhitespace()
+Blocks.swift:413: error: value of type 'String' has no member 'trimmingWhitespace'
+    let t = topic.trimmingWhitespace()
+Blocks.swift:431: error: value of type 'String' has no member 'trimmingWhitespace'
+    let p = path.trimmingWhitespace()
+Blocks.swift:441: error: value of type 'String' has no member 'trimmingWhitespace'
+    let u = url.trimmingWhitespace()
+Blocks.swift:460: error: value of type 'String' has no member 'trimmingWhitespace'
+    let dst = path.trimmingWhitespace()
+Blocks.swift:470: error: value of type 'String' has no member 'trimmingWhitespace'
+    let dst = path.trimmingWhitespace()
+Blocks.swift:495: error: cannot convert value of type 'Character' to expected argument type 'Unicode.Scalar'
+    if specials.contains(ch) { pattern.append("\\") }

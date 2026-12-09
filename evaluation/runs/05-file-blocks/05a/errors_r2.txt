@@ -1,0 +1,12 @@
+PipelineEditorView.swift:138: error: cannot convert value of type 'Binding<T>' to expected argument type 'Binding<Bool>'
+    Toggle("包含已停止的容器", isOn: binding(\.includeStopped))
+PipelineEditorView.swift:138: error: cannot convert value of type 'KeyPath<Block, T>' to expected argument type 'WritableKeyPath<Block, T>'
+    Toggle("包含已停止的容器", isOn: binding(\.includeStopped))
+PipelineEditorView.swift:138: error: value of type 'Block' has no member 'includeStopped'
+    Toggle("包含已停止的容器", isOn: binding(\.includeStopped))
+WorkspaceModel.swift:174: error: cannot convert value of type 'String' to expected argument type 'DirectoryTarget'
+    let newPath = try await shell.changeDirectory(target)
+BlockPaletteView.swift:10: error: referencing initializer 'init(_:content:)' on 'ForEach' requires that 'BlockCategory' conform to 'Identifiable'
+    ForEach(BlockCategory.allCases) { category in
+BlockPaletteView.swift:25: error: referencing initializer 'init(_:content:)' on 'ForEach' requires that 'BlockKind' conform to 'Identifiable'
+    ForEach(kinds) { kind in
