@@ -69,6 +69,11 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
         runner.run(prefixed(command))
     }
 
+    /// 在終端機裝置裡執行（從目前位置），見 `CommandRunner.runInTerminal`
+    public func runInTerminal(_ command: String) -> AsyncThrowingStream<SSHOutput, Error> {
+        runner.runInTerminal(prefixed(command))
+    }
+
     public func close() async { await runner.close() }
 
     /// 實際送出的指令（顯示給使用者學習時用原本的 command，這個只給執行用）

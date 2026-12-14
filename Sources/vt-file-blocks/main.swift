@@ -188,8 +188,9 @@ func connect() async throws -> SSHConnection {
     check(sorted.stdout == "$HOME\na\nb\n", "多行文字在真正的 shell 原樣輸入（\(sorted.stdout.debugDescription)）")
 
     print("\n== 5. 分類")
-    let k = BlockKind.allCases
-    check(k.count == 26, "共 26 種拼塊（\(k.count)）")
+    // 階段 06 起共 29 種（完整檢查見 vt-device-blocks 第 5 段）；這裡只確認階段 05 的 26 種性質不變
+    let k = Array(BlockKind.allCases.prefix(26))
+    check(BlockKind.allCases.count >= 26 && k.last == .rename, "階段 05 的 26 種都還在、順序不變")
     check(BlockCategory.allCases.map(\.title) == ["資料來源", "過濾與處理", "輸出", "檔案", "目錄", "說明"], "分類名稱與順序")
     check(k.filter(\.isSink) == [.saveToFile] && k.filter { $0.category == .output } == [.saveToFile], "isSink、輸出類")
     check(Set(k.filter { $0.category == .file }) == [.fileType, .download, .touchFile, .copy, .move, .remove, .rename], "檔案類 7 種")

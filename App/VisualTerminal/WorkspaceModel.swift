@@ -81,7 +81,7 @@ final class WorkspaceModel {
         if kind.isSink {
             // 存到檔案：只能放在最後
             if blocks.isEmpty { return }
-            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
+            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal {
                 return
             }
             if blocks.last?.kind.isSink == true {
@@ -92,13 +92,13 @@ final class WorkspaceModel {
             return
         }
 
-        if kind.isNavigation || kind.isWrite {
+        if kind.isNavigation || kind.isWrite || kind.isTerminal {
             blocks = [block]
             return
         }
 
         if kind.isSource {
-            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
+            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal {
                 blocks = [block]
             } else if blocks.first?.kind.isSource == true {
                 // 只換第一塊，保留後面的過濾
@@ -110,7 +110,7 @@ final class WorkspaceModel {
         }
 
         // 過濾拼塊
-        if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite {
+        if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal {
             return
         }
         if blocks.last?.kind.isSink == true {
@@ -167,7 +167,7 @@ final class WorkspaceModel {
         }
 
         guard let cmd = pipelineCommand(blocks) else { return }
-        executeShellCommand(cmd, directory: cwdDisplay)
+        executeShellCommand(cmd, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks))
     }
 
     func confirmRun() {
@@ -220,7 +220,7 @@ final class WorkspaceModel {
         finish(entryID)
     }
 
-    private func executeShellCommand(_ cmd: String, directory: String) {
+    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false) {
         guard let shell else { return }
         let entry = LogEntry(command: cmd, directory: directory)
         log.append(entry)
@@ -230,7 +230,8 @@ final class WorkspaceModel {
         runTask = Task { [weak self] in
             guard let self else { return }
             do {
-                for try await event in shell.run(cmd) {
+                let events = terminal ? shell.runInTerminal(cmd) : shell.run(cmd)
+                for try await event in events {
                     if Task.isCancelled { break }
                     switch event {
                     case .stdout(let text), .stderr(let text):

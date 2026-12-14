@@ -69,3 +69,17 @@ extension ShellQuote {
         return ("<<'\(marker)'", "\n" + body + marker)
     }
 }
+
+extension ShellQuote {
+    /// `名稱=路徑` 形式的參數（第 11 章 `dd if=/dev/zero of=zeroes.txt`）。
+    /// `=` 後面的 `~` 只有 bash 會展開（zsh、sh 不會），所以 `~` 一律寫成 `"$HOME"`：
+    /// - `if=/dev/zero` → `if=/dev/zero`；`of=~/a b.txt` → `of="$HOME"/'a b.txt'`；`of=~` → `of="$HOME"`
+    public static func operand(_ name: String, _ p: String) -> String {
+        if p == "~" { return name + "=\"$HOME\"" }
+        if p.hasPrefix("~/") {
+            let rest = String(p.dropFirst(2))
+            return name + "=\"$HOME\"/" + (rest.isEmpty ? "" : quote(rest))
+        }
+        return name + "=" + quote(p)
+    }
+}

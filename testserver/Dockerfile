@@ -5,6 +5,8 @@
 # - 第 9 章：file、wget、rename（perl 版，和課本 Debian 相同）；容器內 http://localhost:8080/ 提供 wolf.jpg、LinuxFun.pdf 下載
 #   （課本網址的 wolf.jpg 已經 404，而且測試不應依賴外部網站；檔案由 make-files.swift 產生）
 # - 第 10 章：/etc/services（netbase）、strings（binutils）
+# - 第 11 章：/sbin 裡的 ifconfig（net-tools）、fdisk、parted、grub-install（grub2-common）、shutdown（systemd-sysv）
+#   執行時另需 --device（block 裝置）與 --security-opt systempaths=unconfined（/proc 不遮蔽），見 README
 FROM docker:27-cli AS dockercli
 
 FROM debian:bookworm-slim
@@ -14,6 +16,7 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/docker \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       openssh-server bash coreutils grep sed gawk procps man-db manpages bsdextrautils less \
       file wget rename binutils netbase busybox \
+      net-tools fdisk parted grub2-common systemd-sysv \
  && apt-get install -y --reinstall --no-install-recommends bash coreutils grep sed findutils util-linux \
  && rm -rf /var/lib/apt/lists/* \
  && mandb -q \
@@ -31,4 +34,6 @@ COPY files/wolf.jpg /srv/www/files/studentfiles/wolf.jpg
 COPY files/LinuxFun.pdf /srv/www/files/books/LinuxFun.pdf
 EXPOSE 22
 # 下載用的網站只聽 127.0.0.1（容器內），sshd 在前景
-CMD ["/bin/sh", "-c", "busybox httpd -p 127.0.0.1:8080 -h /srv/www && exec /usr/sbin/sshd -D -e"]
+# 第 11 章：對應進來的 block 裝置只給 root 讀（tester 只需要用 ls -l 看到它是 b）；
+# 建立登入紀錄 /run/utmp（一般系統開機時建立，容器不會開機），who am i 才查得到有終端機的登入
+CMD ["/bin/sh", "-c", "chmod 600 /dev/sda 2>/dev/null; install -m 664 -g utmp /dev/null /run/utmp; busybox httpd -p 127.0.0.1:8080 -h /srv/www && exec /usr/sbin/sshd -D -e"]

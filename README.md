@@ -6,8 +6,8 @@
 - 先從 SSH 登入開始，接著是 docker 拼塊（查看容器），再用管線拼塊串接 `grep`、`cat`、`sed`… 擷取需要的資訊。
 - 擷取到的結果可以：留在畫面上的輸出紀錄、存成 app 內的筆記、存回遠端伺服器的檔案（需確認）、把拼好的指令存起來下次一鍵執行。
 
-> 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（管線、輸出紀錄）、「這台 Mac」（本機 zsh）、目錄與說明拼塊、檔案與文字拼塊（共 26 種，記住目前位置）、終端機分頁（⌘T，可同時執行）。
-> 進行中：以 *Linux Fundamentals*（linuxfun）課本的練習題為驗收標準擴充拼塊；第 8～10 章共 45 題已能用拼塊完成（[`exercises/`](exercises/)）。
+> 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（管線、輸出紀錄）、「這台 Mac」（本機 zsh）、目錄與說明拼塊、檔案與文字拼塊（共 26 種，記住目前位置）、終端機分頁（⌘T，可同時執行）、dd／od／終端機裝置拼塊（共 29 種，終端機裝置用 pty）。
+> 進行中：以 *Linux Fundamentals*（linuxfun）課本的練習題為驗收標準擴充拼塊；第 8～11 章共 59 題已能用拼塊完成（[`exercises/`](exercises/)）。
 
 ## 開發環境
 
@@ -70,7 +70,7 @@ swift test
 
 # 測試用 SSH 伺服器（只綁定本機 127.0.0.1:2222，帳號密碼 tester / tester）
 docker build -t vt-sshd testserver
-docker run -d --name vt-sshd --restart unless-stopped -p 127.0.0.1:2222:22 -v /var/run/docker.sock:/var/run/docker.sock vt-sshd
+docker run -d --name vt-sshd --restart unless-stopped -p 127.0.0.1:2222:22 -v /var/run/docker.sock:/var/run/docker.sock --device /dev/vda:/dev/sda:r --security-opt systempaths=unconfined vt-sshd
 .build/debug/vt-probe 127.0.0.1 2222 tester tester "docker ps" --trust
 
 # linuxfun 第 8 章練習題（只對測試伺服器執行；家目錄已有同名檔案時會停止，不會覆蓋）
@@ -106,3 +106,4 @@ xcodebuild -project VisualTerminal.xcodeproj -scheme VisualTerminal -destination
 | 03 | **這台 Mac**（修改既有檔案）：連線畫面加「這台 Mac」選項、`connectLocal()`、工作區改用共同介面 `CommandRunner`、補上「已連線／中斷連線」工具列 | diff 逐行審查；UI 自動化操作並截圖；本機 zsh 實測 19 項（狀態、不動到最近伺服器與表單、BSD sed/wc、注入、本機 docker、停止時結束整條管線、stderr）；SSH 回歸測試（01 全過、02 51/51） | **1 輪**（一次成功） | **19/19**，SSH 回歸全過；實機發現工具列和標題列重疊（中斷連線點不到），回饋後修好，UI 測試通過 | 1 次 | 約 9 分鐘（6 分 20 秒＋修正 2 分 40 秒） | [03-local-mac.md](evaluation/03-local-mac.md) |
 | 04 | **目錄與說明拼塊**（以 linuxfun 第 8 章 18 題為驗收）：分 4 步——04a 7 種新拼塊與指令組裝、04b 工作區接上目前位置與寫入確認、04c 畫面（4 分類面板、參數、工具列目前位置、確認對話框）、04d 回饋 | 用拼塊重組 18 題逐字比對＋在伺服器上實作；邊界情況、管線規則；用 WorkspaceModel 做完 18 題；取消確認、cd 失敗、popd 空堆疊；回歸 58/58、19/19；UI 自動化 | 每步都 **1 輪**（一次成功）；04d 因 Ollama 記憶體不足重試 2 次 | **116/116**，18 題全過；UI 測試發現工具列目前位置慢一步（Claude 規格錯誤），回饋後修好 | 1 次 | 約 36 分鐘（4 步） | [04-directory-blocks.md](evaluation/04-directory-blocks.md) |
 | 05 | **檔案／文字拼塊與終端機分頁**（以 linuxfun 第 9、10 章 27 題為驗收）：05a 9 種新拼塊與指令組裝（萬用字元、heredoc、存到檔案）、05b 分頁模型與存到檔案／刪除規則、05c 分頁列與刪除確認、05d 新拼塊的參數畫面 | 用拼塊重組 27 題逐字比對＋在伺服器上實作；邊界情況 38 項、管線規則；用 WorkspaceTabs 做完 27 題（第 10 章第 10 題用兩個分頁跑 tail -f）；分頁行為；回歸 116、67、19；UI 自動化 | 05a **失敗**（4 輪；第 0 輪只差 2 行，修正輪靠刪功能消錯誤，採用第 0 輪＋Claude 補 2 行）；05b～05d 都 **1 輪** | **167/167**，27 題全過；Claude 規格漏洞 1 處（存到檔案本身可移動），補 1 行；UI 測試發現多行指令的提示字元錯位，回饋後修好 | 1 次（2 輪） | 05a 約 80 分鐘、05b～05d 約 16 分鐘 | [05-file-blocks.md](evaluation/05-file-blocks.md) |
+| 06 | **dd、od、終端機裝置拼塊**（以 linuxfun 第 11 章 14 題為驗收）：先由 Claude 把 Blocks.swift 拆成 5 個檔案；06a 宣告、06b 指令與管線規則、06c 工作區用 pty 執行、06d 參數畫面、06e 回饋 | 用拼塊重組 14 題逐字比對＋在伺服器上實作；邊界情況 21 項、管線規則；用 WorkspaceTabs 做完 14 題（第 13 題分頁 2 用終端機裝置、分頁 1 送 Hello 過去）；回歸 167、116、70、19；UI 自動化 | 每步都 **1 輪**（一次成功） | **89/89**，14 題全過；Claude 的錯 2 處（第 14 題指令和既有拼塊不一致、區塊大小只能用 Stepper） | 1 次 | 約 28 分鐘（5 步） | [06-device-blocks.md](evaluation/06-device-blocks.md) |

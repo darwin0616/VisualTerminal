@@ -30,10 +30,12 @@ let package = Package(
         .target(name: "VisualTerminalExercises", dependencies: ["VisualTerminalCore"]),
         // 執行練習題：vt-exercises 8|9|10 [--trust] [--markdown 檔案]
         .executableTarget(name: "vt-exercises", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
-        // 驗收拼塊：用 App 的 Blocks.swift（符號連結）重組練習題並執行
+        // 驗收拼塊：用 App 的拼塊檔（Block*.swift、Pipeline.swift，符號連結）重組練習題並執行
         .executableTarget(name: "vt-exercise-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         // 驗收第 9、10 章的檔案／文字拼塊與終端機分頁（Blocks／WorkspaceModel／WorkspaceTabs 符號連結）
         .executableTarget(name: "vt-file-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收第 11 章的 dd／od／終端機裝置拼塊與工作區的終端機模式（符號連結）
+        .executableTarget(name: "vt-device-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

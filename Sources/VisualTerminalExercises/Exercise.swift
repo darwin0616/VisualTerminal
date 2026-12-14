@@ -2,15 +2,21 @@ import Foundation
 import VisualTerminalCore
 
 /// 練習題的一個操作（之後由拼塊產生；目前由題目直接指定）
-public enum ExerciseStep: Sendable, CustomStringConvertible {
+public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
     case cd(DirectoryTarget)
     case pushd(String)
     case popd
     case run(String)
     /// 在「第二個終端機」開始執行、不等它結束（第 10 章第 10 題 tail -f）；之後的操作照常在第一個終端機進行
     case start(String)
+    /// 在第二個終端機開始執行，而且有終端機裝置（pty）：`tty`、`who am i` 才有結果（第 11 章第 13 題）
+    case startTerminal(String)
+    /// 在第一個終端機執行；指令裡的 `{tty}` 換成第二個終端機的裝置（它輸出中第一個 /dev/ 開頭的行）
+    case runWithSecondTTY(String)
     /// 停止第二個終端機（像按 Ctrl-C），它到目前為止的輸出記在這一步
     case stop
+    /// 預期會失敗的操作（例如一般使用者 cd /root）：失敗或非 0 結束碼不算錯，由題目的檢查判斷
+    case mayFail(ExerciseStep)
 
     public var description: String {
         switch self {
@@ -25,8 +31,10 @@ public enum ExerciseStep: Sendable, CustomStringConvertible {
         case .pushd(let p): return "pushd " + ShellQuote.path(p)
         case .popd: return "popd"
         case .run(let c): return c
-        case .start(let c): return "［第二個終端機］" + c
+        case .start(let c), .startTerminal(let c): return "［第二個終端機］" + c
+        case .runWithSecondTTY(let c): return c.replacingOccurrences(of: "{tty}", with: "/dev/pts/N")
         case .stop: return "［第二個終端機］Ctrl-C"
+        case .mayFail(let step): return step.description
         }
     }
 }
@@ -119,55 +127,78 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
     let session = try await ShellSession.start(runner)
     var reports: [ExerciseReport] = []
     var second: (task: Task<Void, Never>, output: OutputBox)?
+
+    func perform(_ step: ExerciseStep, into r: inout StepResult) async throws {
+        switch step {
+        case .cd(let t): try await session.changeDirectory(t)
+        case .pushd(let p): r.stack = try await session.pushDirectory(p).map(session.display)
+        case .popd: r.stack = try await session.popDirectory().map(session.display)
+        case .start(let c), .startTerminal(let c):
+            let box = OutputBox()
+            let terminal: Bool
+            if case .startTerminal = step { terminal = true } else { terminal = false }
+            let stream = terminal ? session.runInTerminal(c) : session.run(c)
+            let task = Task {
+                do { for try await e in stream { if case .stdout(let s) = e { box.append(s) }; if case .stderr(let s) = e { box.append(s) } } }
+                catch {}
+            }
+            second = (task, box)
+            // 等它開始輸出（tail -f 會先印出現有內容、tty 印出裝置），最多 5 秒
+            for _ in 0..<50 where box.text.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        case .stop:
+            guard let s = second else { r.error = "第二個終端機沒有在執行"; return }
+            // 等新的輸出出現：至少 2 秒（Docker 的檔案系統上 tail -f 約每秒檢查一次），之後連續 0.5 秒沒變化就停，最多 5 秒
+            var last = s.output.text, quiet = 0
+            for i in 0..<50 where i < 20 || quiet < 5 {
+                try await Task.sleep(for: .milliseconds(100))
+                let now = s.output.text
+                quiet = now == last ? quiet + 1 : 0; last = now
+            }
+            s.task.cancel()
+            _ = await s.task.value
+            r.output = s.output.text
+            second = nil
+        case .run(let c):
+            try await runCommand(c, into: &r)
+        case .runWithSecondTTY(let c):
+            guard let s = second,
+                  let tty = s.output.text.split(separator: "\n").first(where: { $0.hasPrefix("/dev/") }) else {
+                r.error = "第二個終端機沒有顯示裝置名稱（先執行 tty）"; return
+            }
+            try await runCommand(c.replacingOccurrences(of: "{tty}", with: String(tty)), into: &r)
+        case .mayFail(let inner):
+            do { try await perform(inner, into: &r) } catch { r.error = nil; r.output += error.localizedDescription }
+        }
+    }
+
+    func runCommand(_ c: String, into r: inout StepResult) async throws {
+        for try await e in session.run(c) {
+            switch e {
+            case .stdout(let s), .stderr(let s): r.output += s
+            case .exit(let code): r.exitCode = code
+            }
+        }
+    }
+
     for ex in chapter.exercises {
         var results: [StepResult] = []
         for step in ex.steps {
             var r = StepResult(step: step)
             do {
-                switch step {
-                case .cd(let t): try await session.changeDirectory(t)
-                case .pushd(let p): r.stack = try await session.pushDirectory(p).map(session.display)
-                case .popd: r.stack = try await session.popDirectory().map(session.display)
-                case .start(let c):
-                    let box = OutputBox()
-                    let stream = session.run(c)
-                    let task = Task {
-                        do { for try await e in stream { if case .stdout(let s) = e { box.append(s) }; if case .stderr(let s) = e { box.append(s) } } }
-                        catch {}
-                    }
-                    second = (task, box)
-                    // 等它開始輸出（tail -f 會先印出現有內容），最多 5 秒
-                    for _ in 0..<50 where box.text.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
-                case .stop:
-                    guard let s = second else { r.error = "第二個終端機沒有在執行"; break }
-                    // 等新的輸出出現：至少 2 秒（Docker 的檔案系統上 tail -f 約每秒檢查一次），之後連續 0.5 秒沒變化就停，最多 5 秒
-                    var last = s.output.text, quiet = 0
-                    for i in 0..<50 where i < 20 || quiet < 5 {
-                        try await Task.sleep(for: .milliseconds(100))
-                        let now = s.output.text
-                        quiet = now == last ? quiet + 1 : 0; last = now
-                    }
-                    s.task.cancel()
-                    _ = await s.task.value
-                    r.output = s.output.text
-                    second = nil
-                case .run(let c):
-                    for try await e in session.run(c) {
-                        switch e {
-                        case .stdout(let s), .stderr(let s): r.output += s
-                        case .exit(let code): r.exitCode = code
-                        }
-                    }
-                }
+                try await perform(step, into: &r)
             } catch {
                 r.error = error.localizedDescription
             }
             r.cwdAfter = session.cwd
             results.append(r)
         }
-        var failures = results.compactMap { r in r.error.map { "「\(r.step)」失敗：\($0)" } }
+        var failures = results.compactMap { r -> String? in
+            if case .mayFail = r.step { return nil }
+            return r.error.map { "「\(r.step)」失敗：\($0)" }
+        }
         failures += results.compactMap { r in
-            if case .run = r.step, let c = r.exitCode, c != 0 { return "「\(r.step)」結束碼 \(c)：\(r.output.prefix(200))" }
+            if case .mayFail = r.step { return nil }
+            if let c = r.exitCode, c != 0 { return "「\(r.step)」結束碼 \(c)：\(r.output.prefix(200))" }
             return nil
         }
         do {

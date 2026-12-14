@@ -1,4 +1,6 @@
-// File: Blocks.swift
+```swift
+// File: BlockKind.swift
+// 拼塊的分類與種類（名稱、圖示、說明、性質）
 import Foundation
 import VisualTerminalCore
 
@@ -25,6 +27,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case currentDirectory, listDirectory, changeDirectory, directoryStack, makeDirectory, removeDirectory
     case manual
     case text, saveToFile, fileType, download, touchFile, copy, move, remove, rename
+    case copyBytes, byteDump, terminalDevice
 
     var id: String { rawValue }
 
@@ -33,9 +36,10 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .containerList, .containerLogs, .readFile, .text: return .source
         case .search, .replace, .head, .tail, .countLines, .sort, .unique: return .filter
         case .saveToFile: return .output
-        case .fileType, .download, .touchFile, .copy, .move, .remove, .rename: return .file
+        case .fileType, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes, .byteDump: return .file
         case .currentDirectory, .listDirectory, .changeDirectory, .directoryStack, .makeDirectory, .removeDirectory: return .directory
         case .manual: return .help
+        case .terminalDevice: return .source
         }
     }
 
@@ -43,7 +47,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .containerList, .containerLogs, .readFile, .text,
              .currentDirectory, .listDirectory, .makeDirectory, .removeDirectory, .manual,
-             .fileType, .download, .touchFile, .copy, .move, .remove, .rename:
+             .fileType, .download, .touchFile, .copy, .move, .remove, .rename,
+             .copyBytes, .byteDump, .terminalDevice:
             return true
         default: return false
         }
@@ -58,13 +63,18 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
 
     var isWrite: Bool {
         switch self {
-        case .makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename: return true
+        case .makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes: return true
         default: return false
         }
     }
 
     var isSink: Bool {
         self == .saveToFile
+    }
+
+    /// 要用終端機裝置（pty）執行，而且只能單獨使用
+    var isTerminal: Bool {
+        self == .terminalDevice
     }
 
     var title: String {
@@ -95,6 +105,9 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .move: return "搬移／改名"
         case .remove: return "刪除"
         case .rename: return "批次改名"
+        case .copyBytes: return "複製位元組（dd）"
+        case .byteDump: return "位元組內容（od）"
+        case .terminalDevice: return "終端機裝置"
         }
     }
 
@@ -126,6 +139,9 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .move: return "arrow.right.doc.on.clipboard"
         case .remove: return "trash"
         case .rename: return "pencil.and.list.clipboard"
+        case .copyBytes: return "square.stack.3d.down.right"
+        case .byteDump: return "number.square"
+        case .terminalDevice: return "apple.terminal"
         }
     }
 
@@ -157,9 +173,19 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .move: return "搬移或改名檔案"
         case .remove: return "刪除檔案或目錄（無法復原）"
         case .rename: return "把多個檔名中的文字換掉"
+        case .copyBytes: return "從來源複製固定大小的資料到檔案"
+        case .byteDump: return "逐位元組顯示檔案內容（八進位、字元或十六進位）"
+        case .terminalDevice: return "顯示這個分頁的終端機裝置（tty、who am i），可以接收其他分頁送來的文字"
         }
     }
 }
+```
+
+```swift
+// File: BlockOptions.swift
+// 拼塊參數用的選項（容器欄位、目錄目標、讀取方式、排序…）與目錄操作
+import Foundation
+import VisualTerminalCore
 
 enum ContainerColumn: String, CaseIterable, Identifiable, Sendable {
     case name, image, status, ports
@@ -267,6 +293,27 @@ enum DirectoryAction: Equatable, Sendable {
     case popd
 }
 
+enum ByteFormat: String, CaseIterable, Identifiable, Sendable {
+    case octal, character, hex
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .octal: return "八進位"
+        case .character: return "字元（-c）"
+        case .hex: return "十六進位（-t x1）"
+        }
+    }
+}
+```
+
+```swift
+// File: Block.swift
+// 一個拼塊：種類與參數；畫面顯示用的指令與目錄操作（組裝 shell 指令在 BlockCommand.swift）
+import Foundation
+import VisualTerminalCore
+
 struct Block: Identifiable, Equatable, Sendable {
     let id: UUID
     var kind: BlockKind
@@ -301,6 +348,10 @@ struct Block: Identifiable, Equatable, Sendable {
     var recursive = false
     var force = false
     var onlyAtEnd = true
+    var source = ""                    // 複製位元組的來源（dd 的 if=）；目的地用原本的 path
+    var blockSize = 512                // 複製位元組的區塊大小（bs=）；次數用原本的 count
+    var byteFormat: ByteFormat = .octal
+    var keepOpen = true                // 終端機裝置：顯示之後保持開啟，接收其他分頁送來的文字
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -308,218 +359,15 @@ struct Block: Identifiable, Equatable, Sendable {
         if kind == .containerLogs {
             self.count = 100
         }
+        if kind == .copyBytes {
+            self.count = 1
+        }
     }
 
-    private var cleanedPaths: [String] {
+    var cleanedPaths: [String] {
         paths
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
-    }
-
-    var command: String? {
-        switch kind {
-        case .containerList:
-            guard !columns.isEmpty else { return nil }
-            let ordered = ContainerColumn.allCases.filter { columns.contains($0) }
-            let format = ordered.map(\.template).joined(separator: "\\t")
-            var cmd = "docker ps"
-            if includeStopped { cmd += " -a" }
-            cmd += " --format " + ShellQuote.quote(format)
-            return cmd
-        case .containerLogs:
-            let c = container.trimmingCharacters(in: .whitespaces)
-            guard !c.isEmpty, count >= 1 else { return nil }
-            return "docker logs --tail \(count) " + ShellQuote.quote(c) + " 2>&1"
-        case .readFile:
-            let cleaned = cleanedPaths
-            guard !cleaned.isEmpty else { return nil }
-            var cmd: String
-            switch readMode {
-            case .all: cmd = "cat"
-            case .reverse: cmd = "tac"
-            case .head:
-                guard count >= 1 else { return nil }
-                cmd = "head -n \(count)"
-            case .tail:
-                guard count >= 1 else { return nil }
-                cmd = "tail -n \(count)"
-            case .follow: cmd = "tail -f"
-            case .strings: cmd = "strings"
-            case .pager: cmd = "more"
-            }
-            if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            if !cleaned.isEmpty {
-                cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
-            }
-            return cmd
-        case .search:
-            guard !text.isEmpty else { return nil }
-            var cmd = "grep"
-            if ignoreCase { cmd += " -i" }
-            if invert { cmd += " -v" }
-            cmd += useRegex ? " -E" : " -F"
-            cmd += " -- " + ShellQuote.quote(text)
-            return cmd
-        case .replace:
-            guard !text.isEmpty else { return nil }
-            let pattern = "s/" + escapeFind(text) + "/" + escapeReplacement(replacement) + "/g"
-            return "sed " + ShellQuote.quote(pattern)
-        case .head:
-            guard count >= 1 else { return nil }
-            return "head -n \(count)"
-        case .tail:
-            guard count >= 1 else { return nil }
-            return "tail -n \(count)"
-        case .countLines:
-            return "wc -l"
-        case .sort:
-            var cmd = "sort"
-            if reverse { cmd += " -r" }
-            if numeric { cmd += " -n" }
-            return cmd
-        case .unique:
-            return "sort -u"
-        case .currentDirectory:
-            return "pwd"
-        case .listDirectory:
-            var opts = ""
-            if showAll { opts += "a" }
-            if longFormat { opts += "l" }
-            if humanSizes { opts += "h" }
-            if reverse { opts += "r" }
-            if listSort == .size { opts += "S" }
-            if listSort == .time { opts += "t" }
-            let cleaned = cleanedPaths
-            var cmd = "ls"
-            if !opts.isEmpty { cmd += " -" + opts }
-            if !cleaned.isEmpty {
-                if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-                cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
-            }
-            return cmd
-        case .changeDirectory, .directoryStack:
-            return nil
-        case .makeDirectory:
-            let p = path.trimmingCharacters(in: .whitespaces)
-            guard !p.isEmpty else { return nil }
-            var cmd = "mkdir"
-            if createParents { cmd += " -p" }
-            if p.hasPrefix("-") { cmd += " --" }
-            cmd += " " + ShellQuote.path(p)
-            return cmd
-        case .removeDirectory:
-            let p = path.trimmingCharacters(in: .whitespaces)
-            guard !p.isEmpty else { return nil }
-            var cmd = "rmdir"
-            if createParents { cmd += " -p" }
-            if p.hasPrefix("-") { cmd += " --" }
-            cmd += " " + ShellQuote.path(p)
-            return cmd
-        case .manual:
-            let t = topic.trimmingCharacters(in: .whitespaces)
-            guard !t.isEmpty else { return nil }
-            switch manualMode {
-            case .full:
-                var cmd = "MANPAGER=cat MANWIDTH=80 man"
-                if (1...9).contains(section) { cmd += " \(section)" }
-                cmd += " " + ShellQuote.quote(t) + " | col -bx"
-                return cmd
-            case .summary:
-                return "whatis " + ShellQuote.quote(t)
-            case .keyword:
-                return "man -k " + ShellQuote.quote(t)
-            case .location:
-                return "whereis -m " + ShellQuote.quote(t)
-            }
-        case .text:
-            let trimmed = text.trimmingCharacters(in: .newlines)
-            guard !trimmed.isEmpty else { return nil }
-            if !trimmed.contains("\n") {
-                return "echo " + ShellQuote.quote(trimmed)
-            }
-            return "cat " + ShellQuote.heredoc(trimmed).redirect
-        case .saveToFile:
-            let p = path.trimmingCharacters(in: .whitespaces)
-            guard !p.isEmpty else { return nil }
-            return (append ? ">> " : "> ") + ShellQuote.path(p)
-        case .fileType:
-            let cleaned = cleanedPaths
-            guard !cleaned.isEmpty else { return nil }
-            var cmd = "file"
-            if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
-            return cmd
-        case .download:
-            let u = url.trimmingCharacters(in: .whitespaces)
-            guard u.hasPrefix("http://") || u.hasPrefix("https://") || u.hasPrefix("ftp://") else { return nil }
-            return "wget " + ShellQuote.quote(u)
-        case .touchFile:
-            let cleaned = cleanedPaths
-            guard !cleaned.isEmpty else { return nil }
-            var cmd = "touch"
-            if setTime {
-                let formatter = DateFormatter()
-                formatter.locale = Locale(identifier: "en_US_POSIX")
-                formatter.dateFormat = "yyyyMMddHHmm"
-                cmd += " -t " + formatter.string(from: time)
-            }
-            if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.path($0) }.joined(separator: " ")
-            return cmd
-        case .copy:
-            let cleaned = cleanedPaths
-            let dest = path.trimmingCharacters(in: .whitespaces)
-            guard !cleaned.isEmpty, !dest.isEmpty else { return nil }
-            var cmd = "cp"
-            if recursive { cmd += " -r" }
-            if cleaned.contains(where: { $0.hasPrefix("-") }) || dest.hasPrefix("-") { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
-            cmd += " " + ShellQuote.path(dest)
-            return cmd
-        case .move:
-            let cleaned = cleanedPaths
-            let dest = path.trimmingCharacters(in: .whitespaces)
-            guard !cleaned.isEmpty, !dest.isEmpty else { return nil }
-            var cmd = "mv"
-            if cleaned.contains(where: { $0.hasPrefix("-") }) || dest.hasPrefix("-") { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
-            cmd += " " + ShellQuote.path(dest)
-            return cmd
-        case .remove:
-            let cleaned = cleanedPaths
-            guard !cleaned.isEmpty else { return nil }
-            var cmd = "rm"
-            if recursive && force { cmd += " -rf" }
-            else if recursive { cmd += " -r" }
-            else if force { cmd += " -f" }
-            if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
-            return cmd
-        case .rename:
-            guard !text.isEmpty else { return nil }
-            let cleaned = cleanedPaths
-            guard !cleaned.isEmpty else { return nil }
-            var find = ""
-            for ch in text {
-                if "\\/.*+?()[]{}^$|".contains(ch) {
-                    find.append("\\")
-                }
-                find.append(ch)
-            }
-            if onlyAtEnd { find += "$" }
-            var repl = ""
-            for ch in replacement {
-                if "\\/$@&".contains(ch) {
-                    repl.append("\\")
-                }
-                repl.append(ch)
-            }
-            let expr = "s/" + find + "/" + repl + "/"
-            var cmd = "rename " + ShellQuote.quote(expr)
-            if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
-            return cmd
-        }
     }
 
     var heredocTrailer: String? {
@@ -579,93 +427,4 @@ struct Block: Identifiable, Equatable, Sendable {
         }
     }
 }
-
-func escapeFind(_ s: String) -> String {
-    var result = ""
-    for ch in s {
-        if "\\\\/.*[]^$".contains(ch) {
-            result.append("\\")
-        }
-        result.append(ch)
-    }
-    return result
-}
-
-func escapeReplacement(_ s: String) -> String {
-    var result = ""
-    for ch in s {
-        if ch == "\\" || ch == "/" || ch == "&" {
-            result.append("\\")
-        }
-        result.append(ch)
-    }
-    return result
-}
-
-func pipelineCommand(_ blocks: [Block]) -> String? {
-    guard !blocks.isEmpty else { return nil }
-    var body = blocks
-    var sink: Block? = nil
-    if let last = blocks.last, last.kind.isSink {
-        sink = last
-        body = Array(blocks.dropLast())
-        guard !body.isEmpty else { return nil }
-        guard body[0].kind.isSource, !body[0].kind.isWrite else { return nil }
-    } else {
-        guard let first = blocks.first, first.kind.isSource else { return nil }
-        if first.kind.isWrite {
-            guard blocks.count == 1 else { return nil }
-        } else {
-            guard blocks.dropFirst().allSatisfy({ $0.kind.category == .filter }) else { return nil }
-        }
-    }
-    if sink != nil {
-        if body[0].kind.isWrite {
-            guard body.count == 1 else { return nil }
-        } else {
-            guard body.dropFirst().allSatisfy({ $0.kind.category == .filter }) else { return nil }
-        }
-    } else if body[0].kind.isWrite {
-        // already handled above
-    }
-    var commands: [String] = []
-    for block in body {
-        guard let cmd = block.command else { return nil }
-        commands.append(cmd)
-    }
-    if let sink {
-        guard let sinkCmd = sink.command else { return nil }
-        commands.append(sinkCmd)
-    }
-    var result = commands.joined(separator: " | ")
-    // 有 saveToFile 時，body 與 sink 之間是空白而非管線
-    if let sink {
-        let bodyCmds = body.compactMap { $0.command }
-        guard bodyCmds.count == body.count else { return nil }
-        guard let sinkCmd = sink.command else { return nil }
-        result = bodyCmds.joined(separator: " | ") + " " + sinkCmd
-    }
-    if let first = body.first, let trailer = first.heredocTrailer {
-        result += trailer
-    }
-    return result
-}
-
-func pipelineIsWrite(_ blocks: [Block]) -> Bool {
-    guard let first = blocks.first else { return false }
-    if first.kind.isWrite { return true }
-    if let last = blocks.last, last.kind.isSink { return true }
-    return false
-}
-
-func pipelineAction(_ blocks: [Block]) -> DirectoryAction? {
-    guard blocks.count == 1, blocks[0].kind.isNavigation else { return nil }
-    return blocks[0].directoryAction
-}
-
-func pipelineDisplay(_ blocks: [Block]) -> String? {
-    if pipelineAction(blocks) != nil {
-        return blocks.first?.displayCommand
-    }
-    return pipelineCommand(blocks)
-}
+```

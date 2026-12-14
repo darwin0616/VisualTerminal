@@ -92,6 +92,20 @@ private struct BlockCard: View {
         model.blocks[bi].paths.append("")
     }
 
+    private func intFieldBinding(_ keyPath: WritableKeyPath<Block, Int>, range: ClosedRange<Int>) -> Binding<String> {
+        Binding(
+            get: {
+                let current = model.blocks.first(where: { $0.id == block.id })?[keyPath: keyPath] ?? block[keyPath: keyPath]
+                return String(current)
+            },
+            set: { newValue in
+                let digits = newValue.filter(\.isNumber)
+                guard let n = Int(digits) else { return }
+                setField(keyPath, min(max(n, range.lowerBound), range.upperBound))
+            }
+        )
+    }
+
     @ViewBuilder
     private func pathList(_ placeholder: String, addTitle: String = "加入路徑") -> some View {
         ForEach(Array(block.paths.enumerated()), id: \.offset) { i, _ in
@@ -361,6 +375,44 @@ private struct BlockCard: View {
             Toggle("只換檔名結尾", isOn: binding(\.onlyAtEnd))
             pathList("要改名的檔案，例如 *.conf", addTitle: "加入")
             Text("需要伺服器有 rename 指令（Debian、Ubuntu 預設有；macOS 沒有）")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .copyBytes:
+            TextField("來源，例如 /dev/zero、/dev/random", text: binding(\.source))
+                .textFieldStyle(.roundedBorder)
+            TextField("目的地檔案，例如 zeroes.txt", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+            HStack(spacing: 8) {
+                Stepper("區塊大小：\(block.blockSize) bytes（bs）", value: binding(\.blockSize), in: 1...1_048_576)
+                TextField("區塊大小", text: intFieldBinding(\.blockSize, range: 1...1_048_576))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 90)
+                    .accessibilityIdentifier("blockSizeField")
+            }
+            HStack(spacing: 8) {
+                Stepper("次數：\(block.count)（count）", value: binding(\.count), in: 1...1000)
+                TextField("次數", text: intFieldBinding(\.count, range: 1...1000))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 90)
+                    .accessibilityIdentifier("countField")
+            }
+            Text("共複製 \(block.blockSize * block.count) bytes。目的地檔案會被覆蓋；不能寫入 /dev/ 底下的裝置。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .byteDump:
+            Picker("顯示方式", selection: binding(\.byteFormat)) {
+                ForEach(ByteFormat.allCases, id: \.self) { format in
+                    Text(format.title).tag(format)
+                }
+            }
+            .pickerStyle(.segmented)
+            pathList("檔案路徑，例如 zeroes.txt", addTitle: "加入檔案")
+            Text("每行開頭是位置（八進位）；* 表示和上一行相同、省略不顯示。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .terminalDevice:
+            Toggle("保持開啟，接收其他分頁送來的文字", isOn: binding(\.keepOpen))
+            Text("會顯示這個分頁的終端機裝置（例如 /dev/pts/0）。在另一個分頁用「輸入文字」＋「存到檔案」，把檔案路徑填成這個裝置，文字就會出現在這裡。按「停止」結束。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

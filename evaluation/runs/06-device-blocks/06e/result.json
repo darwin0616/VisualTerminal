@@ -1,0 +1,20 @@
+{
+  "step": "steps/06e-number-fields.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "PipelineEditorView.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 481.5,
+      "eval_count": 6448,
+      "prompt_eval_count": 7023,
+      "done_reason": "stop"
+    }
+  ]
+}
