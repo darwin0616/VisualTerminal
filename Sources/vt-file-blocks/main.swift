@@ -76,6 +76,7 @@ func step(from blocks: [Block]) -> ExerciseStep? {
         case .cd(let t): return .cd(t)
         case .pushd(let p): return .pushd(p)
         case .popd: return .popd
+        default: return nil   // 別名、set -x（第 12 章，vt-shell-blocks 驗收）
         }
     }
     return pipelineCommand(blocks).map(ExerciseStep.run)
@@ -191,7 +192,7 @@ func connect() async throws -> SSHConnection {
     // 階段 06 起共 29 種（完整檢查見 vt-device-blocks 第 5 段）；這裡只確認階段 05 的 26 種性質不變
     let k = Array(BlockKind.allCases.prefix(26))
     check(BlockKind.allCases.count >= 26 && k.last == .rename, "階段 05 的 26 種都還在、順序不變")
-    check(BlockCategory.allCases.map(\.title) == ["資料來源", "過濾與處理", "輸出", "檔案", "目錄", "說明"], "分類名稱與順序")
+    check(Array(BlockCategory.allCases.map(\.title).prefix(6)) == ["資料來源", "過濾與處理", "輸出", "檔案", "目錄", "說明"], "前 6 個分類的名稱與順序（階段 07 起第 7 個見 vt-shell-blocks）")
     check(k.filter(\.isSink) == [.saveToFile] && k.filter { $0.category == .output } == [.saveToFile], "isSink、輸出類")
     check(Set(k.filter { $0.category == .file }) == [.fileType, .download, .touchFile, .copy, .move, .remove, .rename], "檔案類 7 種")
     check(Set(k.filter(\.isWrite)) == [.makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename], "isWrite")

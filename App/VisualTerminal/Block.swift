@@ -41,6 +41,15 @@ struct Block: Identifiable, Equatable, Sendable {
     var blockSize = 512                // 複製位元組的區塊大小（bs=）；次數用原本的 count
     var byteFormat: ByteFormat = .octal
     var keepOpen = true                // 終端機裝置：顯示之後保持開啟，接收其他分頁送來的文字
+    var noNewline = false              // 輸入文字：不換行（echo -n）
+    var interpretEscapes = false       // 輸入文字：解讀 \t \n（echo -e）
+    var useBinEcho = false             // 輸入文字：用 /bin/echo 程式，不用 shell 內建的 echo
+    var interactive = false            // 刪除：逐一詢問（rm -i）
+    var commandTypeMode: CommandTypeMode = .type   // 指令類型；指令名稱用原本的 paths
+    var aliasMode: AliasMode = .list
+    var aliasName = ""
+    var aliasValue = ""
+    var traceOn = true                 // 顯示展開：true 是 set -x、false 是 set +x
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -86,6 +95,22 @@ struct Block: Identifiable, Equatable, Sendable {
             case .pop:
                 return .popd
             }
+        case .alias:
+            let name = aliasName.trimmingCharacters(in: .whitespaces)
+            switch aliasMode {
+            case .define:
+                guard ShellSession.isValidAliasName(name),
+                      !aliasValue.trimmingCharacters(in: .whitespaces).isEmpty,
+                      !aliasValue.contains("\n") else { return nil }
+                return .alias(name, aliasValue)
+            case .remove:
+                guard ShellSession.isValidAliasName(name) else { return nil }
+                return .unalias(name)
+            case .list, .query, .run:
+                return nil
+            }
+        case .traceExpansion:
+            return .trace(traceOn)
         default:
             return nil
         }
@@ -111,6 +136,14 @@ struct Block: Identifiable, Equatable, Sendable {
             case .pop:
                 return "popd"
             }
+        case .alias:
+            switch directoryAction {
+            case .alias(let name, let value): return ShellAlias(name: name, value: value).definition
+            case .unalias(let name): return "unalias " + name
+            default: return command
+            }
+        case .traceExpansion:
+            return traceOn ? "set -x" : "set +x"
         default:
             return command
         }

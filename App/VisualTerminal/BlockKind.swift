@@ -4,7 +4,7 @@ import Foundation
 import VisualTerminalCore
 
 enum BlockCategory: String, CaseIterable, Identifiable, Sendable {
-    case source, filter, output, file, directory, help
+    case source, filter, output, file, directory, help, shell
 
     var id: String { rawValue }
 
@@ -16,6 +16,7 @@ enum BlockCategory: String, CaseIterable, Identifiable, Sendable {
         case .file: return "檔案"
         case .directory: return "目錄"
         case .help: return "說明"
+        case .shell: return "Shell 設定"
         }
     }
 }
@@ -27,6 +28,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case manual
     case text, saveToFile, fileType, download, touchFile, copy, move, remove, rename
     case copyBytes, byteDump, terminalDevice
+    case splitArguments, commandType, alias, traceExpansion
 
     var id: String { rawValue }
 
@@ -37,7 +39,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .saveToFile: return .output
         case .fileType, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes, .byteDump: return .file
         case .currentDirectory, .listDirectory, .changeDirectory, .directoryStack, .makeDirectory, .removeDirectory: return .directory
-        case .manual: return .help
+        case .manual, .splitArguments, .commandType: return .help
+        case .alias, .traceExpansion: return .shell
         case .terminalDevice: return .source
         }
     }
@@ -47,7 +50,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .containerList, .containerLogs, .readFile, .text,
              .currentDirectory, .listDirectory, .makeDirectory, .removeDirectory, .manual,
              .fileType, .download, .touchFile, .copy, .move, .remove, .rename,
-             .copyBytes, .byteDump, .terminalDevice:
+             .copyBytes, .byteDump, .terminalDevice,
+             .splitArguments, .commandType, .alias:
             return true
         default: return false
         }
@@ -74,6 +78,11 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     /// 要用終端機裝置（pty）執行，而且只能單獨使用
     var isTerminal: Bool {
         self == .terminalDevice
+    }
+
+    /// 改變工作階段的設定（別名、set -x），只能單獨使用
+    var isSession: Bool {
+        self == .alias || self == .traceExpansion
     }
 
     var title: String {
@@ -107,6 +116,10 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .copyBytes: return "複製位元組（dd）"
         case .byteDump: return "位元組內容（od）"
         case .terminalDevice: return "終端機裝置"
+        case .splitArguments: return "拆解參數"
+        case .commandType: return "指令類型"
+        case .alias: return "別名"
+        case .traceExpansion: return "顯示展開"
         }
     }
 
@@ -141,6 +154,10 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .copyBytes: return "square.stack.3d.down.right"
         case .byteDump: return "number.square"
         case .terminalDevice: return "apple.terminal"
+        case .splitArguments: return "text.word.spacing"
+        case .commandType: return "questionmark.square"
+        case .alias: return "tag"
+        case .traceExpansion: return "eye"
         }
     }
 
@@ -175,6 +192,10 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .copyBytes: return "從來源複製固定大小的資料到檔案"
         case .byteDump: return "逐位元組顯示檔案內容（八進位、字元或十六進位）"
         case .terminalDevice: return "顯示這個分頁的終端機裝置（tty、who am i），可以接收其他分頁送來的文字"
+        case .splitArguments: return "看 shell 把一行參數拆成幾個（引號、空白、反斜線的效果）"
+        case .commandType: return "查詢指令是內建、別名還是程式，以及放在哪裡（type、which）"
+        case .alias: return "列出、查詢、建立、移除或執行指令的別名（alias）"
+        case .traceExpansion: return "執行前先顯示 shell 展開後的指令（set -x）"
         }
     }
 }

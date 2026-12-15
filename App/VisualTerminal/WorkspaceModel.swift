@@ -41,6 +41,10 @@ final class WorkspaceModel {
     var startError: String?
     var pendingConfirmation: String?
     var cwdDisplay: String = "~"
+    var aliases: [ShellAlias] = []
+    var trace = false
+    var acceptsInput = false
+    private var inputContinuation: AsyncStream<String>.Continuation?
 
     private var runTask: Task<Void, Never>?
 
@@ -81,7 +85,7 @@ final class WorkspaceModel {
         if kind.isSink {
             // 存到檔案：只能放在最後
             if blocks.isEmpty { return }
-            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal {
+            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
                 return
             }
             if blocks.last?.kind.isSink == true {
@@ -92,13 +96,13 @@ final class WorkspaceModel {
             return
         }
 
-        if kind.isNavigation || kind.isWrite || kind.isTerminal {
+        if kind.isNavigation || kind.isWrite || kind.isTerminal || kind.isSession {
             blocks = [block]
             return
         }
 
         if kind.isSource {
-            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal {
+            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
                 blocks = [block]
             } else if blocks.first?.kind.isSource == true {
                 // 只換第一塊，保留後面的過濾
@@ -110,7 +114,7 @@ final class WorkspaceModel {
         }
 
         // 過濾拼塊
-        if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal {
+        if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
             return
         }
         if blocks.last?.kind.isSink == true {
@@ -167,14 +171,14 @@ final class WorkspaceModel {
         }
 
         guard let cmd = pipelineCommand(blocks) else { return }
-        executeShellCommand(cmd, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks))
+        executeShellCommand(cmd, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks), input: pipelineAcceptsInput(blocks))
     }
 
     func confirmRun() {
         guard let cmd = pendingConfirmation else { return }
         pendingConfirmation = nil
         guard !isRunning else { return }
-        executeShellCommand(cmd, directory: cwdDisplay)
+        executeShellCommand(cmd, directory: cwdDisplay, input: pipelineAcceptsInput(blocks))
     }
 
     func cancelConfirmation() {
@@ -182,6 +186,7 @@ final class WorkspaceModel {
     }
 
     func stop() {
+        endInput()
         runTask?.cancel()
         runTask = nil
         if let idx = log.lastIndex(where: { $0.running }) {
@@ -193,6 +198,22 @@ final class WorkspaceModel {
 
     func clearLog() {
         log.removeAll()
+    }
+
+    /// 把一行回答送給執行中的指令（後面自動加換行），並記在輸出紀錄（和終端機一樣會顯示打的字）
+    func sendInput(_ text: String) {
+        guard acceptsInput, let continuation = inputContinuation else { return }
+        continuation.yield(text + "\n")
+        if let idx = log.lastIndex(where: { $0.running }) {
+            appendOutput(text + "\n", to: log[idx].id)
+        }
+    }
+
+    /// 結束鍵盤輸入（像按 Ctrl-D）
+    func endInput() {
+        inputContinuation?.finish()
+        inputContinuation = nil
+        acceptsInput = false
     }
 
     private func executeDirectoryAction(_ action: DirectoryAction, entryID: UUID) async {
@@ -212,25 +233,47 @@ final class WorkspaceModel {
             case .popd:
                 let stack = try await shell.popDirectory()
                 setOutput(stack.map { shell.display($0) }.joined(separator: " ") + "\n", exitCode: 0, to: entryID)
+            case .alias(let name, let value):
+                let r = try await shell.defineAlias(name, value)
+                setOutput(r.stdout + r.stderr, exitCode: r.exitCode ?? 1, to: entryID)
+            case .unalias(let name):
+                let r = try await shell.removeAlias(name)
+                setOutput(r.stdout + r.stderr, exitCode: r.exitCode ?? 1, to: entryID)
+            case .trace(let on):
+                shell.setTrace(on)
+                setOutput(on ? "之後的指令會先顯示展開後的結果（+ 開頭的行）\n" : "不再顯示展開的結果\n", exitCode: 0, to: entryID)
             }
         } catch {
             setOutput(error.localizedDescription + "\n", exitCode: 1, to: entryID)
         }
         cwdDisplay = shell.displayCwd
+        aliases = shell.aliases
+        trace = shell.trace
         finish(entryID)
     }
 
-    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false) {
+    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false, input: Bool = false) {
         guard let shell else { return }
         let entry = LogEntry(command: cmd, directory: directory)
         log.append(entry)
         let entryID = entry.id
         isRunning = true
 
+        let events: AsyncThrowingStream<SSHOutput, Error>
+        if terminal {
+            events = shell.runInTerminal(cmd)
+        } else if input {
+            let (stream, continuation) = AsyncStream.makeStream(of: String.self)
+            inputContinuation = continuation
+            acceptsInput = true
+            events = shell.run(cmd, input: stream)
+        } else {
+            events = shell.run(cmd)
+        }
+
         runTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let events = terminal ? shell.runInTerminal(cmd) : shell.run(cmd)
                 for try await event in events {
                     if Task.isCancelled { break }
                     switch event {
@@ -276,6 +319,7 @@ final class WorkspaceModel {
     }
 
     private func finish(_ id: UUID) {
+        endInput()
         guard let idx = log.firstIndex(where: { $0.id == id }) else { return }
         log[idx].running = false
         isRunning = false

@@ -15,6 +15,14 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
     case runWithSecondTTY(String)
     /// 停止第二個終端機（像按 Ctrl-C），它到目前為止的輸出記在這一步
     case stop
+    /// 建立別名（由工作階段記住，之後的指令都有效）
+    case alias(String, String)
+    /// 移除別名
+    case unalias(String)
+    /// set -x（true）／set +x（false）
+    case trace(Bool)
+    /// 執行時保持鍵盤輸入開啟，送出 input（例如回答 rm -i 的 "y\n"）後送 EOF
+    case runWithInput(String, input: String)
     /// 預期會失敗的操作（例如一般使用者 cd /root）：失敗或非 0 結束碼不算錯，由題目的檢查判斷
     case mayFail(ExerciseStep)
 
@@ -35,6 +43,11 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
         case .runWithSecondTTY(let c): return c.replacingOccurrences(of: "{tty}", with: "/dev/pts/N")
         case .stop: return "［第二個終端機］Ctrl-C"
         case .mayFail(let step): return step.description
+        case .alias(let n, let v): return ShellAlias(name: n, value: v).definition
+        case .unalias(let n): return "unalias " + n
+        case .trace(let on): return on ? "set -x" : "set +x"
+        case .runWithInput(let c, let input):
+            return c + "［輸入 " + input.replacingOccurrences(of: "\n", with: "⏎") + "］"
         }
     }
 }
@@ -166,13 +179,30 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
                 r.error = "第二個終端機沒有顯示裝置名稱（先執行 tty）"; return
             }
             try await runCommand(c.replacingOccurrences(of: "{tty}", with: String(tty)), into: &r)
+        case .alias(let n, let v):
+            let res = try await session.defineAlias(n, v)
+            r.output = res.stdout + res.stderr; r.exitCode = res.exitCode
+        case .unalias(let n):
+            let res = try await session.removeAlias(n)
+            r.output = res.stdout + res.stderr; r.exitCode = res.exitCode
+        case .trace(let on):
+            session.setTrace(on)
+        case .runWithInput(let c, let input):
+            let (stream, keys) = AsyncStream.makeStream(of: String.self)
+            keys.yield(input)
+            keys.finish()
+            try await collect(session.run(c, input: stream), into: &r)
         case .mayFail(let inner):
             do { try await perform(inner, into: &r) } catch { r.error = nil; r.output += error.localizedDescription }
         }
     }
 
     func runCommand(_ c: String, into r: inout StepResult) async throws {
-        for try await e in session.run(c) {
+        try await collect(session.run(c), into: &r)
+    }
+
+    func collect(_ stream: AsyncThrowingStream<SSHOutput, Error>, into r: inout StepResult) async throws {
+        for try await e in stream {
             switch e {
             case .stdout(let s), .stderr(let s): r.output += s
             case .exit(let code): r.exitCode = code

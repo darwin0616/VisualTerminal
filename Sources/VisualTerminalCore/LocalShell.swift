@@ -23,6 +23,15 @@ public final class LocalShell: CommandRunner, @unchecked Sendable {
     }
 
     public func run(_ command: String) -> AsyncThrowingStream<SSHOutput, Error> {
+        run(command, inputStream: nil)
+    }
+
+    /// 執行並保持鍵盤輸入開啟，見 `CommandRunner.run(_:input:)`
+    public func run(_ command: String, input: AsyncStream<String>) -> AsyncThrowingStream<SSHOutput, Error> {
+        run(command, inputStream: input)
+    }
+
+    private func run(_ command: String, inputStream: AsyncStream<String>?) -> AsyncThrowingStream<SSHOutput, Error> {
         AsyncThrowingStream { continuation in
             let p = Process()
             p.executableURL = URL(fileURLWithPath: shellPath)
@@ -32,7 +41,8 @@ public final class LocalShell: CommandRunner, @unchecked Sendable {
             env["TERM"] = "dumb"          // 避免指令輸出顏色控制碼
             env["LANG"] = env["LANG"] ?? "zh_TW.UTF-8"
             p.environment = env
-            p.standardInput = FileHandle.nullDevice
+            let stdin = inputStream.map { _ in Pipe() }
+            p.standardInput = stdin ?? FileHandle.nullDevice
             let out = Pipe(), err = Pipe()
             p.standardOutput = out
             p.standardError = err
@@ -54,7 +64,20 @@ public final class LocalShell: CommandRunner, @unchecked Sendable {
             }
             done.enter()
             p.terminationHandler = { _ in done.leave() }
+            var inputTask: Task<Void, Never>?
+            if let stdin, let inputStream {
+                let writer = stdin.fileHandleForWriting
+                // 指令先結束時寫入會失敗：不要讓 SIGPIPE 結束整個 app，改成回傳錯誤
+                _ = fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1)
+                inputTask = Task {
+                    for await text in inputStream {
+                        do { try writer.write(contentsOf: Data(text.utf8)) } catch { break }
+                    }
+                    try? writer.close()
+                }
+            }
             done.notify(queue: .global()) {
+                inputTask?.cancel()
                 if !state.cancelled { continuation.yield(.exit(p.terminationStatus)) }
                 continuation.finish()
             }

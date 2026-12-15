@@ -36,6 +36,7 @@ let package = Package(
         .executableTarget(name: "vt-file-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         // 驗收第 11 章的 dd／od／終端機裝置拼塊與工作區的終端機模式（符號連結）
         .executableTarget(name: "vt-device-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        .executableTarget(name: "vt-shell-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

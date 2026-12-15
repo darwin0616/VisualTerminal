@@ -14,6 +14,8 @@ public enum ShellSessionError: Error, LocalizedError, Sendable, Equatable {
     case noPreviousDirectory
     case directoryStackEmpty
     case unexpectedOutput(String)
+    case invalidAliasName(String)
+    case invalidAliasValue
 
     public var errorDescription: String? {
         switch self {
@@ -21,8 +23,24 @@ public enum ShellSessionError: Error, LocalizedError, Sendable, Equatable {
         case .noPreviousDirectory: return "還沒有上一個位置"
         case .directoryStackEmpty: return "目錄堆疊是空的"
         case .unexpectedOutput(let s): return "伺服器回傳了無法辨識的路徑：\(s)"
+        case .invalidAliasName(let n): return "「\(n)」不能當別名的名稱（只能用英文字母、數字和 _ . + -，不能以 - 開頭）"
+        case .invalidAliasValue: return "別名的內容不能是空的，也不能有換行"
         }
     }
+}
+
+/// 遠端（或本機）的 shell 種類：影響 alias 的寫法
+public enum ShellKind: String, Sendable {
+    case bash, zsh, other
+}
+
+/// 一個別名：`alias name='value'`
+public struct ShellAlias: Sendable, Equatable {
+    public let name: String
+    public let value: String
+    public init(name: String, value: String) { self.name = name; self.value = value }
+    /// 和 bash 的 `alias` 輸出相同的寫法
+    public var definition: String { "alias \(name)=" + ShellQuote.quote(value) }
 }
 
 /// 一個「終端機工作階段」：記住目前位置，讓 cd 的效果延續到之後的指令。
@@ -30,35 +48,46 @@ public enum ShellSessionError: Error, LocalizedError, Sendable, Equatable {
 /// SSH 的每個指令、本機的每次 `zsh -c` 都是全新的 shell，`cd` 執行完就失效。
 /// 所以由 app 記住目前位置，每次執行時在前面加上 `cd -- '目前位置' || exit 1;`。
 /// - `cd -`（上一個位置）與 pushd / popd 的目錄堆疊也由這裡維護。
+/// - alias 與 `set -x` 也一樣會失效，所以也由這裡記住，每次執行時補在指令前面（見 `prefixed`）。
 /// - 本身也是 CommandRunner：工作區用它執行指令，就會自動在目前位置執行。
 public final class ShellSession: CommandRunner, @unchecked Sendable {
     public let runner: any CommandRunner
     /// 登入時的家目錄（完整路徑，例如 /home/tester）
     public let home: String
+    /// 連線時偵測到的 shell
+    public let shell: ShellKind
 
     private let lock = NSLock()
     private var _cwd: String
     private var _previous: String?
     private var _stack: [String] = []   // pushd 推入的位置；最後一個是最上面
+    private var _aliases: [ShellAlias] = []
+    private var _trace = false
 
     public var cwd: String { lock.withLock { _cwd } }
     public var previous: String? { lock.withLock { _previous } }
     /// 目錄堆疊（和 bash 的 `dirs` 相同順序：目前位置在最前面）
     public var stack: [String] { lock.withLock { [_cwd] + _stack.reversed() } }
     public var displayName: String { runner.displayName }
+    /// 目前的別名（依建立順序）
+    public var aliases: [ShellAlias] { lock.withLock { _aliases } }
+    /// `set -x`：執行前先顯示展開後的指令（印在 stderr，每行以 + 開頭）
+    public var trace: Bool { lock.withLock { _trace } }
 
-    /// 連線後建立：先執行一次 pwd 取得家目錄，目前位置從家目錄開始。
+    /// 連線後建立：先執行一次 pwd 取得家目錄（目前位置從家目錄開始），同時判斷是哪種 shell。
     public static func start(_ runner: any CommandRunner) async throws -> ShellSession {
-        let r = try await runner.runCollecting("pwd")
+        let r = try await runner.runCollecting("echo \"${ZSH_VERSION:+zsh}${BASH_VERSION:+bash}\"; pwd")
+        let lines = r.stdout.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         guard r.exitCode == 0, let home = lastLine(r.stdout), home.hasPrefix("/") else {
             throw ShellSessionError.unexpectedOutput(r.stdout + r.stderr)
         }
-        return ShellSession(runner: runner, home: home)
+        return ShellSession(runner: runner, home: home, shell: ShellKind(rawValue: lines.first ?? "") ?? .other)
     }
 
-    init(runner: any CommandRunner, home: String) {
+    init(runner: any CommandRunner, home: String, shell: ShellKind = .bash) {
         self.runner = runner
         self.home = home
+        self.shell = shell
         self._cwd = home
     }
 
@@ -74,11 +103,80 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
         runner.runInTerminal(prefixed(command))
     }
 
+    /// 執行並保持鍵盤輸入開啟（例如 rm -i 的詢問），從目前位置，見 `CommandRunner.run(_:input:)`
+    public func run(_ command: String, input: AsyncStream<String>) -> AsyncThrowingStream<SSHOutput, Error> {
+        runner.run(prefixed(command), input: input)
+    }
+
     public func close() async { await runner.close() }
 
     /// 實際送出的指令（顯示給使用者學習時用原本的 command，這個只給執行用）
+    ///
+    /// 沒有別名、沒有 set -x 時：`cd -- '目前位置' || exit 1; 指令`。
+    /// 有的話分成多行（別名要在「下一行」才會生效）：
+    /// ```
+    /// cd -- '/home/tester' || exit 1
+    /// shopt -s expand_aliases          ← 只有 bash：非互動的 bash 預設不展開別名
+    /// alias city='echo Antwerp'
+    /// set -x                           ← 放在最後，只追蹤使用者的指令
+    /// 指令                              ← zsh 是 eval '指令'：zsh -c 會先解析整段，同一段定義的別名不會生效
+    /// ```
     public func prefixed(_ command: String) -> String {
-        "cd -- \(ShellQuote.quote(cwd)) || exit 1; \(command)"
+        let (cwd, aliases, trace) = lock.withLock { (_cwd, _aliases, _trace) }
+        let cd = "cd -- \(ShellQuote.quote(cwd)) || exit 1"
+        guard !aliases.isEmpty || trace else { return "\(cd); \(command)" }
+        var lines = [cd]
+        if !aliases.isEmpty {
+            if shell == .bash { lines.append("shopt -s expand_aliases") }
+            lines += aliases.map(\.definition)
+        }
+        if trace {
+            // bash：追蹤改寫到 stdout 的副本（fd 3）。stdout 和 stderr 經 SSH 是兩條管道，順序不保證，
+            // 會變成先顯示 Antwerp 才顯示 + echo Antwerp；fd 3 不會被管線改掉，所以 + 行不會流進下一個指令
+            if shell == .bash { lines += ["exec 3>&1", "BASH_XTRACEFD=3"] }
+            lines.append("set -x")
+        }
+        lines.append(shell == .zsh && !aliases.isEmpty ? "eval " + ShellQuote.quote(command) : command)
+        return lines.joined(separator: "\n")
+    }
+
+    // MARK: 別名與 set -x
+
+    /// 建立（或取代）別名：先在伺服器上執行 `alias name='value'` 確認可以，成功才記住。回傳執行結果。
+    @discardableResult
+    public func defineAlias(_ name: String, _ value: String) async throws -> (stdout: String, stderr: String, exitCode: Int32?) {
+        guard Self.isValidAliasName(name) else { throw ShellSessionError.invalidAliasName(name) }
+        guard !value.trimmingCharacters(in: .whitespaces).isEmpty, !value.contains("\n") else {
+            throw ShellSessionError.invalidAliasValue
+        }
+        let alias = ShellAlias(name: name, value: value)
+        let r = try await runner.runCollecting(prefixed(alias.definition))
+        if r.exitCode == 0 {
+            lock.withLock {
+                if let i = _aliases.firstIndex(where: { $0.name == name }) { _aliases[i] = alias } else { _aliases.append(alias) }
+            }
+        }
+        return r
+    }
+
+    /// 移除別名：在伺服器上執行 `unalias name`（沒有這個別名時，伺服器會回報 not found、結束碼 1）。成功才忘記。
+    @discardableResult
+    public func removeAlias(_ name: String) async throws -> (stdout: String, stderr: String, exitCode: Int32?) {
+        guard Self.isValidAliasName(name) else { throw ShellSessionError.invalidAliasName(name) }
+        let r = try await runner.runCollecting(prefixed("unalias " + name))
+        if r.exitCode == 0 { lock.withLock { _aliases.removeAll { $0.name == name } } }
+        return r
+    }
+
+    /// `set -x`／`set +x`：只改這裡記住的狀態，下一個指令起生效
+    public func setTrace(_ on: Bool) {
+        lock.withLock { _trace = on }
+    }
+
+    /// 別名的名稱：英文字母、數字、_ . + -，不以 - 開頭（不需要加引號，也不會被當成選項）
+    public static func isValidAliasName(_ name: String) -> Bool {
+        guard let first = name.unicodeScalars.first, first != "-" else { return false }
+        return name.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || "_.+-".unicodeScalars.contains($0)) }
     }
 
     // MARK: 切換目錄
@@ -142,7 +240,8 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
 
     /// 從目前位置執行 `cd -- 目標 && pwd`，取得切換後的完整路徑
     private func resolve(_ quotedDest: String, label: String) async throws -> String {
-        let r = try await runner.runCollecting("\(prefixed("")) cd -- \(quotedDest) && pwd")
+        // 不經過 prefixed：切換目錄不需要別名與 set -x（set -x 的追蹤也不該混進來）
+        let r = try await runner.runCollecting("cd -- \(ShellQuote.quote(cwd)) || exit 1; cd -- \(quotedDest) && pwd")
         guard r.exitCode == 0 else {
             throw ShellSessionError.changeDirectoryFailed(target: label, message: Self.cleanError(r.stderr))
         }

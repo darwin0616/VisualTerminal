@@ -28,6 +28,7 @@ func escapeReplacement(_ s: String) -> String {
 func pipelineCommand(_ blocks: [Block]) -> String? {
     guard !blocks.isEmpty else { return nil }
     if blocks.contains(where: { $0.kind.isTerminal }) && blocks.count != 1 { return nil }
+    if blocks.contains(where: { $0.kind.isSession }) && blocks.count != 1 { return nil }
     var body = blocks
     var sink: Block? = nil
     if let last = blocks.last, last.kind.isSink {
@@ -87,8 +88,14 @@ func pipelineIsTerminal(_ blocks: [Block]) -> Bool {
     blocks.count == 1 && blocks[0].kind.isTerminal
 }
 
+/// 執行時保持鍵盤輸入開啟，讓使用者回答詢問：
+/// 刪除（rm -i，或 rm 的別名是 rm -i）、執行別名（別名的內容可能會詢問）
+func pipelineAcceptsInput(_ blocks: [Block]) -> Bool {
+    blocks.contains { $0.kind == .remove || ($0.kind == .alias && $0.aliasMode == .run) }
+}
+
 func pipelineAction(_ blocks: [Block]) -> DirectoryAction? {
-    guard blocks.count == 1, blocks[0].kind.isNavigation else { return nil }
+    guard blocks.count == 1 else { return nil }
     return blocks[0].directoryAction
 }
 

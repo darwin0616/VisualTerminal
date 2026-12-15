@@ -49,6 +49,7 @@ func step(from blocks: [Block]) -> ExerciseStep? {
         case .cd(let t): return .cd(t)
         case .pushd(let p): return .pushd(p)
         case .popd: return .popd
+        default: return nil   // 別名、set -x（第 12 章，vt-shell-blocks 驗收）
         }
     }
     return pipelineCommand(blocks).map(ExerciseStep.run)
@@ -129,7 +130,7 @@ func step(from blocks: [Block]) -> ExerciseStep? {
     check(k.filter { $0.category == .directory }.count == 6 && k.filter { $0.category == .help } == [.manual]
           && k.filter { $0.category == .filter }.count == 7, "category")
     check(Array(BlockCategory.allCases.map(\.title).prefix(2)) == ["資料來源", "過濾與處理"] && BlockCategory.allCases.map(\.title).contains("目錄")
-          && BlockCategory.allCases.map(\.title).last == "說明", "分類名稱")
+          && BlockCategory.allCases.map(\.title).contains("說明"), "分類名稱")
     check(k.allSatisfy { !$0.title.isEmpty && !$0.symbol.isEmpty && !$0.summary.isEmpty }, "每種都有名稱、圖示、說明")
 
     try await workspace()

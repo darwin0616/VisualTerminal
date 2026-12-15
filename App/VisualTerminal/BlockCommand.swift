@@ -123,7 +123,10 @@ extension Block {
             let trimmed = text.trimmingCharacters(in: .newlines)
             guard !trimmed.isEmpty else { return nil }
             if !trimmed.contains("\n") {
-                return "echo " + ShellQuote.quote(trimmed)
+                var cmd = useBinEcho ? "/bin/echo" : "echo"
+                if noNewline { cmd += " -n" }
+                if interpretEscapes { cmd += " -e" }
+                return cmd + " " + ShellQuote.quote(trimmed)
             }
             return "cat " + ShellQuote.heredoc(trimmed).redirect
         case .saveToFile:
@@ -177,7 +180,8 @@ extension Block {
             let cleaned = cleanedPaths
             guard !cleaned.isEmpty else { return nil }
             var cmd = "rm"
-            if recursive && force { cmd += " -rf" }
+            if interactive { cmd += recursive ? " -ri" : " -i" }
+            else if recursive && force { cmd += " -rf" }
             else if recursive { cmd += " -r" }
             else if force { cmd += " -f" }
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
@@ -229,6 +233,36 @@ extension Block {
             var cmd = "tty; who am i"
             if keepOpen { cmd += "; sleep infinity" }
             return cmd
+        case .splitArguments:
+            let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !raw.isEmpty else { return nil }
+            for bad in ["`", "$(", ";", "|", "&", "<", ">", "\n"] where raw.contains(bad) { return nil }
+            return "printf '[%s]\\n' " + raw
+        case .commandType:
+            let cleaned = cleanedPaths
+            guard !cleaned.isEmpty, !cleaned.contains(where: { $0.hasPrefix("-") }) else { return nil }
+            let names = cleaned.map { ShellQuote.quote($0) }.joined(separator: " ")
+            switch commandTypeMode {
+            case .type: return "type " + names
+            case .all: return "type -a " + names
+            case .which: return "which " + names
+            }
+        case .alias:
+            let name = aliasName.trimmingCharacters(in: .whitespaces)
+            switch aliasMode {
+            case .list:
+                return "alias"
+            case .query:
+                guard ShellSession.isValidAliasName(name) else { return nil }
+                return "alias " + name
+            case .run:
+                guard ShellSession.isValidAliasName(name) else { return nil }
+                return name
+            case .define, .remove:
+                return nil
+            }
+        case .traceExpansion:
+            return nil
         }
     }
 }

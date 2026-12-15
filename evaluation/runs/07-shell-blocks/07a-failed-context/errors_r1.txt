@@ -1,0 +1,6 @@
+BlockCommand.swift:233: error: default will never be executed
+    default:
+BlockControls.swift:246: error: default will never be executed
+    default:
+WorkspaceModel.swift:216: error: default will never be executed
+    default:

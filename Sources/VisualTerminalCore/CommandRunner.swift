@@ -11,6 +11,9 @@ public protocol CommandRunner: AnyObject, Sendable {
     /// 在終端機裝置（pty）裡執行：`tty`、`who am i` 才有結果，其他終端機可以用 `echo … > /dev/pts/N` 把文字送過來。
     /// 輸出只有 stdout（pty 會把 stderr 合併進來），換行是 `\n`。鍵盤輸入保持開啟，按停止才結束。
     func runInTerminal(_ command: String) -> AsyncThrowingStream<SSHOutput, Error>
+    /// 執行並保持鍵盤輸入開啟：`input` 的每段文字依序送到指令的 stdin（例如回答 rm -i 的「y\n」），
+    /// `input` 結束時送出 EOF（像按 Ctrl-D）。指令先結束的話，之後的輸入就丟掉。
+    func run(_ command: String, input: AsyncStream<String>) -> AsyncThrowingStream<SSHOutput, Error>
 }
 
 extension CommandRunner {

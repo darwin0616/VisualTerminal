@@ -57,6 +57,7 @@ func step(from blocks: [Block]) -> ExerciseStep? {
         case .cd(let t): return .cd(t)
         case .pushd(let p): return .pushd(p)
         case .popd: return .popd
+        default: return nil   // 別名、set -x（第 12 章，vt-shell-blocks 驗收）
         }
     }
     return pipelineCommand(blocks).map(ExerciseStep.run)
@@ -150,8 +151,9 @@ func connect() async throws -> SSHConnection {
     check(pipelineIsWrite([dd("a", "b")]) && !pipelineIsWrite([od(["z"])]) && !pipelineIsWrite(terminal), "pipelineIsWrite：dd 是寫入，od、終端機裝置不是")
 
     print("\n== 5. 分類")
-    let k = BlockKind.allCases
-    check(k.count == 29 && Array(k.suffix(3)) == [.copyBytes, .byteDump, .terminalDevice], "共 29 種，新的 3 種在最後（\(k.count)）")
+    // 階段 07 起共 33 種（完整檢查見 vt-shell-blocks 第 5 段）；這裡只確認階段 06 的 29 種
+    let k = Array(BlockKind.allCases.prefix(29))
+    check(BlockKind.allCases.count >= 29 && Array(k.suffix(3)) == [.copyBytes, .byteDump, .terminalDevice], "階段 06 的 29 種都還在，新的 3 種在第 27～29 個（\(BlockKind.allCases.count)）")
     check(Set(k.filter { $0.category == .file }) == [.fileType, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes, .byteDump], "檔案類 9 種")
     check(BlockKind.terminalDevice.category == .source && BlockKind.terminalDevice.isSource, "終端機裝置是資料來源")
     check(Set(k.filter(\.isTerminal)) == [.terminalDevice], "isTerminal")

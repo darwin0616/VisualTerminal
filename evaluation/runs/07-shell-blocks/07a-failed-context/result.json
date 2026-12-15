@@ -1,0 +1,48 @@
+{
+  "step": "steps/07a-shell-kinds.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": false,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [],
+      "build_ok": false,
+      "errors": 3,
+      "seconds": 163.2,
+      "eval_count": 1493,
+      "prompt_eval_count": 2254,
+      "done_reason": "stop"
+    },
+    {
+      "round": 1,
+      "files": [],
+      "build_ok": false,
+      "errors": 3,
+      "seconds": 1325.9,
+      "eval_count": 16384,
+      "prompt_eval_count": 12306,
+      "done_reason": "length"
+    },
+    {
+      "round": 2,
+      "files": [],
+      "build_ok": false,
+      "errors": 3,
+      "seconds": 1335.9,
+      "eval_count": 16384,
+      "prompt_eval_count": 12306,
+      "done_reason": "length"
+    },
+    {
+      "round": 3,
+      "files": [],
+      "build_ok": false,
+      "errors": 3,
+      "seconds": 1343.9,
+      "eval_count": 16384,
+      "prompt_eval_count": 12306,
+      "done_reason": "length"
+    }
+  ]
+}

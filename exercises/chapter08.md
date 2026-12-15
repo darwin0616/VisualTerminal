@@ -2,7 +2,7 @@
 
 - 來源：*Linux Fundamentals*（Paul Cobbaut，linuxfun.pdf）第 8 章，解答見 8.9。
 - 第 7 章 man pages 沒有練習題；man、whatis、man -k、whereis 已經在測試伺服器上確認可以使用，之後做「說明文件」拼塊時一起驗證。
-- 執行方式：`.build/debug/vt-exercises 8 --trust`（第 9～11 章見 [chapter09](chapter09.md)、[chapter10](chapter10.md)、[chapter11](chapter11.md)）（測試伺服器 127.0.0.1:2222，Debian bookworm）
+- 執行方式：`.build/debug/vt-exercises 8 --trust`（第 9～12 章見 [chapter09](chapter09.md)、[chapter10](chapter10.md)、[chapter11](chapter11.md)、[chapter12](chapter12.md)）（測試伺服器 127.0.0.1:2222，Debian bookworm）
 - 和課本一樣**接續操作**：上一題的目前位置會延續到下一題（例如第 9～13 題都留在第 6 題切換到的 `/`）。
 
 ## 目前狀態：核心 18/18、拼塊 18/18

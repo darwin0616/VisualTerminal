@@ -103,10 +103,14 @@ enum ListSort: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// 由工作階段（ShellSession）處理、不是直接執行 shell 指令的操作：目錄、別名、set -x
 enum DirectoryAction: Equatable, Sendable {
     case cd(DirectoryTarget)
     case pushd(String)
     case popd
+    case alias(String, String)   // 建立別名：名稱、內容
+    case unalias(String)         // 移除別名
+    case trace(Bool)             // true：set -x；false：set +x
 }
 
 enum ByteFormat: String, CaseIterable, Identifiable, Sendable {
@@ -119,6 +123,36 @@ enum ByteFormat: String, CaseIterable, Identifiable, Sendable {
         case .octal: return "八進位"
         case .character: return "字元（-c）"
         case .hex: return "十六進位（-t x1）"
+        }
+    }
+}
+
+enum CommandTypeMode: String, CaseIterable, Identifiable, Sendable {
+    case type, all, which
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .type: return "類型（type）"
+        case .all: return "全部同名的指令（type -a）"
+        case .which: return "程式位置（which）"
+        }
+    }
+}
+
+enum AliasMode: String, CaseIterable, Identifiable, Sendable {
+    case list, query, define, remove, run
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .list: return "列出全部"
+        case .query: return "查詢"
+        case .define: return "建立"
+        case .remove: return "移除"
+        case .run: return "執行"
         }
     }
 }

@@ -96,15 +96,20 @@ public final class SSHConnection: CommandRunner, @unchecked Sendable {
 
     /// 在遠端執行一個指令（交給遠端的 shell 解析，所以使用者輸入要先經過 ShellQuote）。
     public func run(_ command: String) -> AsyncThrowingStream<SSHOutput, Error> {
-        run(command, terminal: false)
+        run(command, terminal: false, input: nil)
+    }
+
+    /// 執行並保持鍵盤輸入開啟，見 `CommandRunner.run(_:input:)`
+    public func run(_ command: String, input: AsyncStream<String>) -> AsyncThrowingStream<SSHOutput, Error> {
+        run(command, terminal: false, input: input)
     }
 
     /// 在終端機裝置（pty）裡執行，見 `CommandRunner.runInTerminal`
     public func runInTerminal(_ command: String) -> AsyncThrowingStream<SSHOutput, Error> {
-        run(command, terminal: true)
+        run(command, terminal: true, input: nil)
     }
 
-    private func run(_ command: String, terminal: Bool) -> AsyncThrowingStream<SSHOutput, Error> {
+    private func run(_ command: String, terminal: Bool, input: AsyncStream<String>?) -> AsyncThrowingStream<SSHOutput, Error> {
         AsyncThrowingStream { continuation in
             let sshHandler = channel.pipeline.handler(type: NIOSSHHandler.self)
             sshHandler.whenFailure { continuation.finish(throwing: SSHError.channelFailed($0.localizedDescription)) }
@@ -115,7 +120,7 @@ public final class SSHConnection: CommandRunner, @unchecked Sendable {
                         return child.eventLoop.makeFailedFuture(SSHError.channelFailed("非預期的 channel 類型"))
                     }
                     return child.eventLoop.makeCompletedFuture {
-                        try child.pipeline.syncOperations.addHandler(ExecHandler(command: command, terminal: terminal, continuation: continuation))
+                        try child.pipeline.syncOperations.addHandler(ExecHandler(command: command, terminal: terminal, input: input, continuation: continuation))
                     }
                 }
                 promise.futureResult.whenFailure { continuation.finish(throwing: SSHError.channelFailed($0.localizedDescription)) }
@@ -247,14 +252,19 @@ final class ExecHandler: ChannelDuplexHandler, @unchecked Sendable {
 
     private let command: String
     private let terminal: Bool
+    /// 鍵盤輸入：有的話保持輸入開啟、逐段送出，結束時才送 EOF
+    private let input: AsyncStream<String>?
+    private var inputTask: Task<Void, Never>?
     private let continuation: AsyncThrowingStream<SSHOutput, Error>.Continuation
     private var finished = false
     /// pty 模式：把 \r\n 換回 \n
     private var newlines = TerminalNewlines()
 
-    init(command: String, terminal: Bool = false, continuation: AsyncThrowingStream<SSHOutput, Error>.Continuation) {
+    init(command: String, terminal: Bool = false, input: AsyncStream<String>? = nil,
+         continuation: AsyncThrowingStream<SSHOutput, Error>.Continuation) {
         self.command = command
         self.terminal = terminal
+        self.input = input
         self.continuation = continuation
     }
 
@@ -268,6 +278,7 @@ final class ExecHandler: ChannelDuplexHandler, @unchecked Sendable {
         let exec = SSHChannelRequestEvent.ExecRequest(command: command, wantReply: true)
         let channel = context.channel
         let terminal = self.terminal
+        let input = self.input
         let sendExec: @Sendable () -> EventLoopFuture<Void> = { channel.triggerUserOutboundEvent(exec) }
         let started: EventLoopFuture<Void>
         if terminal {
@@ -284,13 +295,29 @@ final class ExecHandler: ChannelDuplexHandler, @unchecked Sendable {
             case .failure(let error):
                 continuation.finish(throwing: SSHError.channelFailed(error.localizedDescription))
             case .success:
-                // 一般指令沒有鍵盤輸入：立刻送出 EOF（和 LocalShell 的 /dev/null 相同）。
-                // 否則會讀輸入的指令（more、沒給檔名的 cat…）會永遠等下去。
-                // 終端機模式不送：終端機要保持開啟，按停止才結束
-                if !terminal { channel.close(mode: .output, promise: nil) }
+                if let input {
+                    // 有鍵盤輸入：逐段送出，輸入結束才送 EOF
+                    self.startInput(input, channel: channel)
+                } else if !terminal {
+                    // 一般指令沒有鍵盤輸入：立刻送出 EOF（和 LocalShell 的 /dev/null 相同）。
+                    // 否則會讀輸入的指令（more、沒給檔名的 cat…）會永遠等下去。
+                    // 終端機模式不送：終端機要保持開啟，按停止才結束
+                    channel.close(mode: .output, promise: nil)
+                }
             }
         }
         context.fireChannelActive()
+    }
+
+    /// 在 event loop 上呼叫（whenComplete 的 callback）
+    private func startInput(_ input: AsyncStream<String>, channel: Channel) {
+        inputTask = Task {
+            for await text in input {
+                let data = SSHChannelData(type: .channel, data: .byteBuffer(ByteBuffer(string: text)))
+                do { try await channel.writeAndFlush(data).get() } catch { return }   // 指令已結束：丟掉
+            }
+            try? await channel.close(mode: .output).get()
+        }
     }
 
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
@@ -333,6 +360,7 @@ final class ExecHandler: ChannelDuplexHandler, @unchecked Sendable {
         guard !finished else { return }
         if let rest = newlines.flush() { continuation.yield(.stdout(rest)) }
         finished = true
+        inputTask?.cancel()
         if let error { continuation.finish(throwing: error) } else { continuation.finish() }
     }
 }
