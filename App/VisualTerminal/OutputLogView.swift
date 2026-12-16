@@ -86,9 +86,15 @@ private struct LogEntryView: View {
                 if entry.running {
                     ProgressView()
                         .controlSize(.small)
-                    Text("執行中…")
-                    Button("停止") { model.stop() }
-                        .controlSize(.small)
+                    Text(entry.background ? "背景執行中…" : "執行中…")
+                    Button("停止") {
+                        if entry.background {
+                            model.stopBackground(entry.id)
+                        } else {
+                            model.stop()
+                        }
+                    }
+                    .controlSize(.small)
                 } else if entry.stopped {
                     Text("已停止")
                 } else if let code = entry.exitCode {
@@ -99,7 +105,7 @@ private struct LogEntryView: View {
             }
             .font(.caption)
             .foregroundStyle(.secondary)
-            if entry.running && model.acceptsInput {
+            if entry.running && !entry.background && model.acceptsInput {
                 HStack(spacing: 6) {
                     Text(">")
                         .font(.system(.callout, design: .monospaced))

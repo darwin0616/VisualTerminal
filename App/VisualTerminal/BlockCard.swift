@@ -113,12 +113,12 @@ struct BlockCard: View {
                     Button { model.move(block.id, up: true) } label: {
                         Image(systemName: "chevron.up")
                     }
-                    .disabled(index <= 1)
+                    .disabled(!model.canMove(block.id, up: true))
                     .help("上移")
                     Button { model.move(block.id, up: false) } label: {
                         Image(systemName: "chevron.down")
                     }
-                    .disabled(index + 1 >= model.blocks.count || model.blocks[index + 1].kind.isSink)
+                    .disabled(!model.canMove(block.id, up: false))
                     .help("下移")
                 }
                 Button(role: .destructive) { model.remove(block.id) } label: {
@@ -130,7 +130,11 @@ struct BlockCard: View {
             controls
         }
         .padding(10)
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(
+            block.kind.isConnector || block.kind == .background
+                ? Color.accentColor.opacity(0.15)
+                : Color(nsColor: .textBackgroundColor)
+        )
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 }

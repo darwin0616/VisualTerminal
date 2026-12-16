@@ -4,19 +4,44 @@ import SwiftUI
 struct PipelineEditorView: View {
     let model: WorkspaceModel
 
+    @State private var previousCount = 0
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ScrollView {
-                VStack(spacing: 4) {
-                    ForEach(Array(model.blocks.enumerated()), id: \.element.id) { index, block in
-                        BlockCard(block: block, index: index, model: model)
-                        if index < model.blocks.count - 1 {
-                            Image(systemName: "arrow.down")
-                                .foregroundStyle(.secondary)
+            HStack {
+                Text("拼塊")
+                    .font(.headline)
+                Spacer()
+                Button("清空拼塊") { model.clearBlocks() }
+                    .disabled(model.blocks.isEmpty)
+                    .accessibilityIdentifier("clearBlocksButton")
+            }
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 4) {
+                        ForEach(Array(model.blocks.enumerated()), id: \.element.id) { index, block in
+                            BlockCard(block: block, index: index, model: model)
+                                .id(block.id)
+                            if index < model.blocks.count - 1 {
+                                let next = model.blocks[index + 1]
+                                let hideArrow = block.kind.isConnector || block.kind == .background
+                                    || next.kind.isConnector || next.kind == .background
+                                if !hideArrow {
+                                    Image(systemName: "arrow.down")
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
                         }
                     }
+                    .padding(.vertical, 4)
                 }
-                .padding(.vertical, 4)
+                .onChange(of: model.blocks.count) { _, newCount in
+                    if newCount > previousCount, let last = model.blocks.last {
+                        proxy.scrollTo(last.id, anchor: .bottom)
+                    }
+                    previousCount = newCount
+                }
             }
 
             Divider()
@@ -41,5 +66,6 @@ struct PipelineEditorView: View {
             }
         }
         .padding()
+        .onAppear { previousCount = model.blocks.count }
     }
 }

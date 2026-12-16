@@ -48,9 +48,7 @@ final class WorkspaceTabs {
         guard tabs.count > 1 else { return }
         guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
         let tab = tabs[index]
-        if tab.isRunning {
-            tab.stop()
-        }
+        tab.stopAll()
         let wasSelected = (selectedID == id)
         tabs.remove(at: index)
         if wasSelected {

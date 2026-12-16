@@ -25,7 +25,7 @@ func escapeReplacement(_ s: String) -> String {
     return result
 }
 
-func pipelineCommand(_ blocks: [Block]) -> String? {
+private func segmentParts(_ blocks: [Block]) -> (head: String, trailer: String)? {
     guard !blocks.isEmpty else { return nil }
     if blocks.contains(where: { $0.kind.isTerminal }) && blocks.count != 1 { return nil }
     if blocks.contains(where: { $0.kind.isSession }) && blocks.count != 1 { return nil }
@@ -70,16 +70,133 @@ func pipelineCommand(_ blocks: [Block]) -> String? {
         guard let sinkCmd = sink.command else { return nil }
         result = bodyCmds.joined(separator: " | ") + " " + sinkCmd
     }
-    if let first = body.first, let trailer = first.heredocTrailer {
-        result += trailer
+    return (result, body.first?.heredocTrailer ?? "")
+}
+
+struct PipelineSegment {
+    var connector: BlockKind?
+    var blocks: [Block]
+}
+
+func pipelineSegments(_ blocks: [Block]) -> [PipelineSegment] {
+    var segments: [PipelineSegment] = []
+    var current: [Block] = []
+    var currentConnector: BlockKind? = nil
+    for block in blocks {
+        if block.kind == .background { continue }
+        if block.kind.isConnector {
+            segments.append(PipelineSegment(connector: currentConnector, blocks: current))
+            current = []
+            currentConnector = block.kind
+        } else {
+            current.append(block)
+        }
+    }
+    segments.append(PipelineSegment(connector: currentConnector, blocks: current))
+    if segments.isEmpty {
+        return [PipelineSegment(connector: nil, blocks: [])]
+    }
+    return segments
+}
+
+func pipelineRunsInBackground(_ blocks: [Block]) -> Bool {
+    blocks.last?.kind == .background
+}
+
+func pipelineIsLine(_ blocks: [Block]) -> Bool {
+    pipelineSegments(blocks).count > 1
+}
+
+func activeSegmentRange(_ blocks: [Block]) -> Range<Int> {
+    var start = 0
+    for (i, block) in blocks.enumerated() where block.kind.isConnector {
+        start = i + 1
+    }
+    var end = blocks.count
+    if blocks.last?.kind == .background { end -= 1 }
+    return start..<end
+}
+
+private func lineParts(_ blocks: [Block]) -> (head: String, trailer: String)? {
+    guard !blocks.isEmpty else { return nil }
+    // 【Claude 修正】08c 只檢查最後一塊，中間另外有「背景執行」時會被忽略
+    if blocks.dropLast().contains(where: { $0.kind == .background }) { return nil }
+    let segments = pipelineSegments(blocks)
+    for segment in segments where segment.blocks.isEmpty {
+        return nil
+    }
+    let isBackground = blocks.last?.kind == .background
+    if isBackground {
+        for segment in segments {
+            if segment.connector == .thenAlways { return nil }
+            if segment.blocks.contains(where: { $0.kind.isTerminal }) { return nil }
+        }
+    }
+    var heads: [String] = []
+    var trailers: [String] = []
+    if segments.count == 1 {
+        guard let parts = segmentParts(segments[0].blocks) else { return nil }
+        heads = [parts.head]
+        trailers = [parts.trailer]
+    } else {
+        for segment in segments {
+            if segment.blocks.count == 1, segment.blocks[0].kind == .changeDirectory {
+                guard let cmd = segment.blocks[0].displayCommand else { return nil }
+                heads.append(cmd)
+                trailers.append("")
+                continue
+            }
+            if segment.blocks.contains(where: { $0.kind.isTerminal }) { return nil }
+            guard let parts = segmentParts(segment.blocks) else { return nil }
+            heads.append(parts.head)
+            trailers.append(parts.trailer)
+        }
+    }
+    var head = heads[0]
+    for i in 1..<segments.count {
+        guard let symbol = segments[i].connector?.connectorSymbol else { return nil }
+        head += " " + symbol + " " + heads[i]
+    }
+    return (head, trailers.joined())
+}
+
+func pipelineRunCommand(_ blocks: [Block]) -> String? {
+    guard let parts = lineParts(blocks) else { return nil }
+    return parts.head + parts.trailer
+}
+
+func pipelineCommand(_ blocks: [Block]) -> String? {
+    guard let parts = lineParts(blocks) else { return nil }
+    var head = parts.head
+    if blocks.last?.kind == .background {
+        head += " &"
+    }
+    return head + parts.trailer
+}
+
+func pipelineIsDestructive(_ blocks: [Block]) -> Bool {
+    blocks.contains { $0.kind == .remove }
+}
+
+func pipelineNormalized(_ blocks: [Block]) -> [Block] {
+    var result: [Block] = []
+    for block in blocks {
+        if block.kind.isConnector {
+            if result.isEmpty || result.last?.kind.isConnector == true { continue }
+        } else if block.kind == .background {
+            if result.isEmpty || result.last?.kind.isConnector == true { continue }
+        }
+        result.append(block)
     }
     return result
 }
 
 func pipelineIsWrite(_ blocks: [Block]) -> Bool {
-    guard let first = blocks.first else { return false }
-    if first.kind.isWrite { return true }
-    if let last = blocks.last, last.kind.isSink { return true }
+    for segment in pipelineSegments(blocks) {
+        guard let first = segment.blocks.first else { continue }
+        if first.kind.isWrite { return true }
+        if let last = segment.blocks.last, last.kind.isSink { return true }
+    }
     return false
 }
 
@@ -91,7 +208,8 @@ func pipelineIsTerminal(_ blocks: [Block]) -> Bool {
 /// 執行時保持鍵盤輸入開啟，讓使用者回答詢問：
 /// 刪除（rm -i，或 rm 的別名是 rm -i）、執行別名（別名的內容可能會詢問）
 func pipelineAcceptsInput(_ blocks: [Block]) -> Bool {
-    blocks.contains { $0.kind == .remove || ($0.kind == .alias && $0.aliasMode == .run) }
+    if pipelineRunsInBackground(blocks) { return false }
+    return blocks.contains { $0.kind == .remove || ($0.kind == .alias && $0.aliasMode == .run) }
 }
 
 func pipelineAction(_ blocks: [Block]) -> DirectoryAction? {

@@ -119,6 +119,11 @@ def main() -> None:
     ap.add_argument("--context", nargs="+", metavar="FILE",
                     help="只附上這些檔案（例如 WorkspaceModel.swift）；專案變大後全部附上會讓 Ollama/MLX 記憶體不足")
     args = ap.parse_args()
+    if args.context:  # 也接受路徑；找不到就停止，不要讓模型在沒有原始碼的情況下作答
+        args.context = [Path(n).name for n in args.context]
+        missing = [n for n in args.context if n not in current_sources()]
+        if missing:
+            ap.error(f"--context 找不到這些檔案：{missing}")
 
     out = RUNS / f"{time.strftime('%Y%m%d-%H%M%S')}-{args.step.stem}-s{args.seed}"
     out.mkdir(parents=True)

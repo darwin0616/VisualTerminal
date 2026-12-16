@@ -263,6 +263,11 @@ extension Block {
             }
         case .traceExpansion:
             return nil
+        case .wait:
+            guard seconds >= 1 else { return nil }
+            return "sleep " + String(seconds)
+        case .thenAlways, .thenSuccess, .thenFailure, .background:
+            return nil
         }
     }
 }

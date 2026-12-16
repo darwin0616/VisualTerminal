@@ -50,6 +50,7 @@ struct Block: Identifiable, Equatable, Sendable {
     var aliasName = ""
     var aliasValue = ""
     var traceOn = true                 // 顯示展開：true 是 set -x、false 是 set +x
+    var seconds = 5                    // 等待（sleep）的秒數
 
     init(kind: BlockKind) {
         self.id = UUID()

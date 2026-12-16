@@ -4,7 +4,7 @@ import Foundation
 import VisualTerminalCore
 
 enum BlockCategory: String, CaseIterable, Identifiable, Sendable {
-    case source, filter, output, file, directory, help, shell
+    case source, filter, output, file, directory, help, shell, control
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum BlockCategory: String, CaseIterable, Identifiable, Sendable {
         case .directory: return "目錄"
         case .help: return "說明"
         case .shell: return "Shell 設定"
+        case .control: return "控制運算子"
         }
     }
 }
@@ -29,6 +30,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case text, saveToFile, fileType, download, touchFile, copy, move, remove, rename
     case copyBytes, byteDump, terminalDevice
     case splitArguments, commandType, alias, traceExpansion
+    case thenAlways, thenSuccess, thenFailure, background, wait
 
     var id: String { rawValue }
 
@@ -42,6 +44,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .manual, .splitArguments, .commandType: return .help
         case .alias, .traceExpansion: return .shell
         case .terminalDevice: return .source
+        case .thenAlways, .thenSuccess, .thenFailure, .background, .wait: return .control
         }
     }
 
@@ -53,6 +56,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
              .copyBytes, .byteDump, .terminalDevice,
              .splitArguments, .commandType, .alias:
             return true
+        case .wait: return true
         default: return false
         }
     }
@@ -83,6 +87,21 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     /// 改變工作階段的設定（別名、set -x），只能單獨使用
     var isSession: Bool {
         self == .alias || self == .traceExpansion
+    }
+
+    /// 連接拼塊：把前後兩段指令寫在同一行
+    var isConnector: Bool {
+        connectorSymbol != nil
+    }
+
+    /// 連接拼塊在指令裡的寫法
+    var connectorSymbol: String? {
+        switch self {
+        case .thenAlways: return ";"
+        case .thenSuccess: return "&&"
+        case .thenFailure: return "||"
+        default: return nil
+        }
     }
 
     var title: String {
@@ -120,6 +139,11 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .commandType: return "指令類型"
         case .alias: return "別名"
         case .traceExpansion: return "顯示展開"
+        case .thenAlways: return "然後（;）"
+        case .thenSuccess: return "成功才（&&）"
+        case .thenFailure: return "失敗才（||）"
+        case .background: return "背景執行（&）"
+        case .wait: return "等待（sleep）"
         }
     }
 
@@ -134,11 +158,11 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .tail: return "arrow.down.to.line"
         case .countLines: return "number"
         case .sort: return "arrow.up.arrow.down"
-        case .unique: return "list.remove"
+        case .unique: return "line.3.horizontal.decrease"
         case .currentDirectory: return "location"
         case .listDirectory: return "list.bullet"
         case .changeDirectory: return "arrow.right.circle"
-        case .directoryStack: return "stack"
+        case .directoryStack: return "square.stack"
         case .makeDirectory: return "folder.badge.plus"
         case .removeDirectory: return "folder.badge.minus"
         case .manual: return "book"
@@ -158,6 +182,11 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .commandType: return "questionmark.square"
         case .alias: return "tag"
         case .traceExpansion: return "eye"
+        case .thenAlways: return "arrow.right"
+        case .thenSuccess: return "checkmark.circle"
+        case .thenFailure: return "xmark.circle"
+        case .background: return "moon"
+        case .wait: return "hourglass"
         }
     }
 
@@ -196,6 +225,11 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .commandType: return "查詢指令是內建、別名還是程式，以及放在哪裡（type、which）"
         case .alias: return "列出、查詢、建立、移除或執行指令的別名（alias）"
         case .traceExpansion: return "執行前先顯示 shell 展開後的指令（set -x）"
+        case .thenAlways: return "前一段結束後，不管成功或失敗都執行下一段"
+        case .thenSuccess: return "前一段成功（結束碼 0）才執行下一段"
+        case .thenFailure: return "前一段失敗（結束碼不是 0）才執行下一段"
+        case .background: return "放在最後：不等這一行結束，可以馬上執行別的指令"
+        case .wait: return "暫停指定的秒數"
         }
     }
 }

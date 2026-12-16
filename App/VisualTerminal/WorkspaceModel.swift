@@ -11,6 +11,7 @@ struct LogEntry: Identifiable {
     var exitCode: Int32?
     var stopped = false
     var running = true
+    var background = false
 
     init(command: String) {
         self.id = UUID()
@@ -47,6 +48,7 @@ final class WorkspaceModel {
     private var inputContinuation: AsyncStream<String>.Continuation?
 
     private var runTask: Task<Void, Never>?
+    private var backgroundTasks: [UUID: Task<Void, Never>] = [:]
 
     init(connection: any CommandRunner) {
         self.connection = connection
@@ -63,7 +65,11 @@ final class WorkspaceModel {
     }
 
     var pendingIsDestructive: Bool {
-        pendingConfirmation != nil && blocks.first?.kind == .remove
+        pendingConfirmation != nil && pipelineIsDestructive(blocks)
+    }
+
+    var hasBackground: Bool {
+        log.contains { $0.running && $0.background }
     }
 
     func start() async {
@@ -82,13 +88,11 @@ final class WorkspaceModel {
     func add(_ kind: BlockKind) {
         let block = Block(kind: kind)
 
-        if kind.isSink {
-            // 存到檔案：只能放在最後
+        if kind.isConnector {
             if blocks.isEmpty { return }
-            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
-                return
-            }
-            if blocks.last?.kind.isSink == true {
+            if blocks.last?.kind == .background { return }
+            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .directoryStack }) { return }
+            if blocks.last?.kind.isConnector == true {
                 blocks[blocks.count - 1] = block
             } else {
                 blocks.append(block)
@@ -96,46 +100,108 @@ final class WorkspaceModel {
             return
         }
 
-        if kind.isNavigation || kind.isWrite || kind.isTerminal || kind.isSession {
-            blocks = [block]
+        if kind == .background {
+            if blocks.isEmpty { return }
+            if blocks.last?.kind.isConnector == true || blocks.last?.kind == .background { return }
+            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .directoryStack || $0.kind == .alias }) { return }
+            blocks.append(block)
             return
+        }
+
+        let range = activeSegmentRange(blocks)
+        let before = Array(blocks[..<range.lowerBound])
+        let after = Array(blocks[range.upperBound...])
+
+        if !before.isEmpty && (kind.isTerminal || kind == .traceExpansion || kind == .directoryStack) {
+            return
+        }
+        if kind.isTerminal || kind == .traceExpansion || kind == .directoryStack || kind == .alias {
+            let newAfter: [Block] = []
+            blocks = before + adding(block, to: Array(blocks[range])) + newAfter
+            return
+        }
+        blocks = before + adding(block, to: Array(blocks[range])) + after
+    }
+
+    /// 把一塊加進一段（一條管線）裡，回傳新的一段
+    private func adding(_ block: Block, to segment: [Block]) -> [Block] {
+        let kind = block.kind
+
+        if kind.isSink {
+            // 存到檔案：只能放在最後
+            if segment.isEmpty { return segment }
+            if let first = segment.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
+                return segment
+            }
+            if segment.last?.kind.isSink == true {
+                var newSegment = segment
+                newSegment[newSegment.count - 1] = block
+                return newSegment
+            } else {
+                var newSegment = segment
+                newSegment.append(block)
+                return newSegment
+            }
+        }
+
+        if kind.isNavigation || kind.isWrite || kind.isTerminal || kind.isSession {
+            return [block]
         }
 
         if kind.isSource {
-            if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
-                blocks = [block]
-            } else if blocks.first?.kind.isSource == true {
+            if let first = segment.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
+                return [block]
+            } else if segment.first?.kind.isSource == true {
                 // 只換第一塊，保留後面的過濾
-                blocks[0] = block
+                var newSegment = segment
+                newSegment[0] = block
+                return newSegment
             } else {
-                blocks.insert(block, at: 0)
+                var newSegment = segment
+                newSegment.insert(block, at: 0)
+                return newSegment
             }
-            return
         }
 
         // 過濾拼塊
-        if let first = blocks.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
-            return
+        if let first = segment.first, first.kind.isNavigation || first.kind.isWrite || first.kind.isTerminal || first.kind.isSession {
+            return segment
         }
-        if blocks.last?.kind.isSink == true {
-            blocks.insert(block, at: blocks.count - 1)
+        if segment.last?.kind.isSink == true {
+            var newSegment = segment
+            newSegment.insert(block, at: newSegment.count - 1)
+            return newSegment
         } else {
-            blocks.append(block)
+            var newSegment = segment
+            newSegment.append(block)
+            return newSegment
         }
     }
 
     func remove(_ id: UUID) {
         blocks.removeAll { $0.id == id }
+        blocks = pipelineNormalized(blocks)
+    }
+
+    /// 這一塊能不能往上／往下移：只有過濾拼塊可以，而且只能在自己的那一段裡，不能移到第一塊（資料來源）或存到檔案的位置
+    func canMove(_ id: UUID, up: Bool) -> Bool {
+        guard let index = blocks.firstIndex(where: { $0.id == id }) else { return false }
+        guard blocks[index].kind.category == .filter else { return false }
+        let target = up ? index - 1 : index + 1
+        guard target >= 0, target < blocks.count else { return false }
+        guard blocks[target].kind.category == .filter else { return false }
+        return true
     }
 
     func move(_ id: UUID, up: Bool) {
+        guard canMove(id, up: up) else { return }
         guard let index = blocks.firstIndex(where: { $0.id == id }) else { return }
-        // 【Claude 修正】05b 規格漏寫：存到檔案本身也不能移動（只限制了目標位置）
-        if blocks[index].kind.isSink { return }
         let target = up ? index - 1 : index + 1
-        guard target >= 1, target < blocks.count else { return }
-        if blocks.last?.kind.isSink == true && target >= blocks.count - 1 { return }
         blocks.swapAt(index, target)
+    }
+
+    func clearBlocks() {
+        blocks = []
     }
 
     func loadContainers() async {
@@ -170,15 +236,23 @@ final class WorkspaceModel {
             return
         }
 
-        guard let cmd = pipelineCommand(blocks) else { return }
-        executeShellCommand(cmd, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks), input: pipelineAcceptsInput(blocks))
+        execute()
     }
 
     func confirmRun() {
-        guard let cmd = pendingConfirmation else { return }
+        guard let _ = pendingConfirmation else { return }
         pendingConfirmation = nil
         guard !isRunning else { return }
-        executeShellCommand(cmd, directory: cwdDisplay, input: pipelineAcceptsInput(blocks))
+        execute()
+    }
+
+    private func execute() {
+        guard let runCommand = pipelineRunCommand(blocks), let display = pipelineCommand(blocks) else { return }
+        if pipelineRunsInBackground(blocks) {
+            executeInBackground(runCommand, display: display)
+        } else {
+            executeShellCommand(runCommand, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks), line: pipelineIsLine(blocks), input: pipelineAcceptsInput(blocks))
+        }
     }
 
     func cancelConfirmation() {
@@ -189,22 +263,41 @@ final class WorkspaceModel {
         endInput()
         runTask?.cancel()
         runTask = nil
-        if let idx = log.lastIndex(where: { $0.running }) {
+        if let idx = log.lastIndex(where: { $0.running && !$0.background }) {
             log[idx].stopped = true
             log[idx].running = false
         }
         isRunning = false
     }
 
+    func stopBackground(_ id: UUID) {
+        guard let idx = log.firstIndex(where: { $0.id == id }) else { return }
+        guard log[idx].running, log[idx].background else { return }
+        backgroundTasks[id]?.cancel()
+        backgroundTasks.removeValue(forKey: id)
+        log[idx].stopped = true
+        log[idx].running = false
+    }
+
+    /// 全部停止（關閉分頁、中斷連線時）：執行中的指令與所有背景的指令
+    func stopAll() {
+        if isRunning {
+            stop()
+        }
+        for entry in log where entry.running && entry.background {
+            stopBackground(entry.id)
+        }
+    }
+
     func clearLog() {
-        log.removeAll()
+        log.removeAll { !$0.running }
     }
 
     /// 把一行回答送給執行中的指令（後面自動加換行），並記在輸出紀錄（和終端機一樣會顯示打的字）
     func sendInput(_ text: String) {
         guard acceptsInput, let continuation = inputContinuation else { return }
         continuation.yield(text + "\n")
-        if let idx = log.lastIndex(where: { $0.running }) {
+        if let idx = log.lastIndex(where: { $0.running && !$0.background }) {
             appendOutput(text + "\n", to: log[idx].id)
         }
     }
@@ -252,7 +345,7 @@ final class WorkspaceModel {
         finish(entryID)
     }
 
-    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false, input: Bool = false) {
+    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false, line: Bool = false, input: Bool = false) {
         guard let shell else { return }
         let entry = LogEntry(command: cmd, directory: directory)
         log.append(entry)
@@ -260,7 +353,16 @@ final class WorkspaceModel {
         isRunning = true
 
         let events: AsyncThrowingStream<SSHOutput, Error>
-        if terminal {
+        if line {
+            if input {
+                let (stream, continuation) = AsyncStream.makeStream(of: String.self)
+                inputContinuation = continuation
+                acceptsInput = true
+                events = shell.runLine(cmd, input: stream)
+            } else {
+                events = shell.runLine(cmd)
+            }
+        } else if terminal {
             events = shell.runInTerminal(cmd)
         } else if input {
             let (stream, continuation) = AsyncStream.makeStream(of: String.self)
@@ -273,22 +375,48 @@ final class WorkspaceModel {
 
         runTask = Task { [weak self] in
             guard let self else { return }
-            do {
-                for try await event in events {
-                    if Task.isCancelled { break }
-                    switch event {
-                    case .stdout(let text), .stderr(let text):
-                        self.appendOutput(text, to: entryID)
-                    case .exit(let code):
-                        self.setExitCode(code, for: entryID)
-                    }
-                }
-            } catch {
-                if !Task.isCancelled {
-                    self.appendOutput("\n執行失敗：" + error.localizedDescription, to: entryID)
-                }
+            await self.consume(events, entryID: entryID)
+            if !Task.isCancelled, let shell = self.shell {
+                self.cwdDisplay = shell.displayCwd
             }
             self.finish(entryID)
+        }
+    }
+
+    /// 在背景執行：不影響 isRunning，可以馬上執行別的指令
+    private func executeInBackground(_ cmd: String, display: String) {
+        guard let shell else { return }
+        var entry = LogEntry(command: display, directory: cwdDisplay)
+        entry.background = true
+        log.append(entry)
+        let entryID = entry.id
+
+        let events = shell.run(cmd)
+        backgroundTasks[entryID] = Task { [weak self] in
+            guard let self else { return }
+            await self.consume(events, entryID: entryID)
+            if let idx = self.log.firstIndex(where: { $0.id == entryID }) {
+                self.log[idx].running = false
+            }
+            self.backgroundTasks.removeValue(forKey: entryID)
+        }
+    }
+
+    private func consume(_ events: AsyncThrowingStream<SSHOutput, Error>, entryID: UUID) async {
+        do {
+            for try await event in events {
+                if Task.isCancelled { break }
+                switch event {
+                case .stdout(let text), .stderr(let text):
+                    appendOutput(text, to: entryID)
+                case .exit(let code):
+                    setExitCode(code, for: entryID)
+                }
+            }
+        } catch {
+            if !Task.isCancelled {
+                appendOutput("\n執行失敗：" + error.localizedDescription, to: entryID)
+            }
         }
     }
 
@@ -319,8 +447,9 @@ final class WorkspaceModel {
     }
 
     private func finish(_ id: UUID) {
-        endInput()
         guard let idx = log.firstIndex(where: { $0.id == id }) else { return }
+        guard log[idx].running else { return }
+        endInput()
         log[idx].running = false
         isRunning = false
         runTask = nil

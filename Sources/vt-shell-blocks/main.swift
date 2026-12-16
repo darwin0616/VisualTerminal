@@ -172,9 +172,10 @@ func connect() async throws -> SSHConnection {
     check(pipelineIsWrite([rm(["x"], i: true)]) && !pipelineIsWrite([alias(.define, "c", "ls")]) && !pipelineIsWrite([trace(true)]), "pipelineIsWrite：刪除是寫入，別名、顯示展開不是")
 
     print("\n== 5. 分類")
-    let k = BlockKind.allCases
-    check(k.count == 33 && Array(k.suffix(4)) == [.splitArguments, .commandType, .alias, .traceExpansion], "共 33 種，新的 4 種在最後（\(k.count)）")
-    check(BlockCategory.allCases.last == .shell && BlockCategory.shell.title == "Shell 設定", "新分類 Shell 設定在最後")
+    // 階段 08 起共 38 種（完整檢查見 vt-line-blocks 第 5 段）；這裡只確認階段 07 的 33 種
+    let k = Array(BlockKind.allCases.prefix(33))
+    check(BlockKind.allCases.count >= 33 && Array(k.suffix(4)) == [.splitArguments, .commandType, .alias, .traceExpansion], "階段 07 的 33 種都還在，新的 4 種在第 30～33 個（\(BlockKind.allCases.count)）")
+    check(Array(BlockCategory.allCases)[6] == .shell && BlockCategory.shell.title == "Shell 設定", "分類 Shell 設定是第 7 個")
     check(k.filter { $0.category == .shell } == [.alias, .traceExpansion], "Shell 設定：別名、顯示展開")
     check(k.filter { $0.category == .help } == [.manual, .splitArguments, .commandType], "說明：說明文件、拆解參數、指令類型")
     check(Set(k.filter(\.isSession)) == [.alias, .traceExpansion], "isSession")

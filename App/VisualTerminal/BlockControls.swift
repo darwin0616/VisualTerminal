@@ -337,6 +337,34 @@ extension BlockCard {
             Text("目前：\(model.trace ? "開啟" : "關閉")。開啟後，每個指令執行前會先顯示 shell 展開後真正執行的指令（+ 開頭的行），例如別名會換成它的內容。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .wait:
+            HStack {
+                Text("秒數")
+                TextField("秒數", text: intFieldBinding(\.seconds, range: 1...86400))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 90)
+                    .accessibilityIdentifier("secondsField")
+                Stepper("", value: binding(\.seconds), in: 1...86400).labelsHidden()
+            }
+            Text("暫停指定的秒數，沒有輸出。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .thenAlways:
+            Text("前一段結束後，不管成功或失敗，都執行下一段。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .thenSuccess:
+            Text("前一段成功（結束碼 0）才執行下一段。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .thenFailure:
+            Text("前一段失敗（結束碼不是 0）才執行下一段。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .background:
+            Text("不等這一行結束，可以馬上執行別的指令。輸出會留在紀錄裡，按那一筆的「停止」可以結束它。不能和「然後（;）」一起用。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }

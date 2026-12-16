@@ -23,6 +23,10 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
     case trace(Bool)
     /// 執行時保持鍵盤輸入開啟，送出 input（例如回答 rm -i 的 "y\n"）後送 EOF
     case runWithInput(String, input: String)
+    /// 一行多個指令（; && ||）：整行交給 shell，cd 的效果會留到下一個操作（第 13 章）
+    case line(String)
+    /// 在背景執行（指令後面的 &）：不等它結束，之後的操作照常進行；這一章結束時停止
+    case background(String)
     /// 預期會失敗的操作（例如一般使用者 cd /root）：失敗或非 0 結束碼不算錯，由題目的檢查判斷
     case mayFail(ExerciseStep)
 
@@ -38,7 +42,8 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
             }
         case .pushd(let p): return "pushd " + ShellQuote.path(p)
         case .popd: return "popd"
-        case .run(let c): return c
+        case .run(let c), .line(let c): return c
+        case .background(let c): return c + " &"
         case .start(let c), .startTerminal(let c): return "［第二個終端機］" + c
         case .runWithSecondTTY(let c): return c.replacingOccurrences(of: "{tty}", with: "/dev/pts/N")
         case .stop: return "［第二個終端機］Ctrl-C"
@@ -60,6 +65,7 @@ public struct StepResult: Sendable {
     public var stack: [String]?     // pushd / popd 之後的目錄堆疊
     public var error: String?       // cd 失敗等
     public var cwdAfter = ""
+    public var seconds = 0.0        // 這個操作花的時間
 
     public init(step: ExerciseStep, output: String = "", exitCode: Int32? = nil, stack: [String]? = nil,
                 error: String? = nil, cwdAfter: String = "") {
@@ -139,6 +145,7 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
     guard prep.exitCode == 0 else { throw ExerciseError.setupFailed(prep.stderr + prep.stdout) }
     let session = try await ShellSession.start(runner)
     var reports: [ExerciseReport] = []
+    var background: [Task<Void, Never>] = []
     var second: (task: Task<Void, Never>, output: OutputBox)?
 
     func perform(_ step: ExerciseStep, into r: inout StepResult) async throws {
@@ -173,6 +180,12 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
             second = nil
         case .run(let c):
             try await runCommand(c, into: &r)
+        case .line(let c):
+            try await collect(session.runLine(c), into: &r)
+        case .background(let c):
+            let stream = session.run(c)
+            background.append(Task { do { for try await _ in stream {} } catch {} })
+            try await Task.sleep(for: .milliseconds(500))   // 等它在伺服器上開始
         case .runWithSecondTTY(let c):
             guard let s = second,
                   let tty = s.output.text.split(separator: "\n").first(where: { $0.hasPrefix("/dev/") }) else {
@@ -214,11 +227,13 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
         var results: [StepResult] = []
         for step in ex.steps {
             var r = StepResult(step: step)
+            let clock = ContinuousClock(), began = clock.now
             do {
                 try await perform(step, into: &r)
             } catch {
                 r.error = error.localizedDescription
             }
+            r.seconds = (clock.now - began) / .seconds(1)
             r.cwdAfter = session.cwd
             results.append(r)
         }
@@ -240,6 +255,7 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
         onReport(report)
         reports.append(report)
     }
+    for t in background { t.cancel(); await t.value }
     if let s = second { s.task.cancel(); _ = await s.task.value }
     _ = try? await runner.runCollecting("cd && " + chapter.teardown)
     return reports

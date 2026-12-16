@@ -108,6 +108,46 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
         runner.run(prefixed(command), input: input)
     }
 
+    /// 執行「一行多個指令」（用 ; && || 連接，第 13 章），而且 cd 的效果會留下來：整行交給 shell 執行，
+    /// 結束時由 shell 回報最後的目錄，更新目前位置（例如 `cd /etc && ls` 之後在 /etc；`cd etc || cd /etc` 由 shell 決定走哪邊）。
+    /// 回報的內容不會出現在輸出裡；中途停止時目前位置不變。
+    public func runLine(_ command: String, input: AsyncStream<String>? = nil) -> AsyncThrowingStream<SSHOutput, Error> {
+        let nonce = String(UUID().uuidString.prefix(8))
+        let script = prefixedLine(command, nonce: nonce)
+        let upstream = input.map { runner.run(script, input: $0) } ?? runner.run(script)
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                var filter = DirectoryReport(nonce: nonce)
+                do {
+                    for try await event in upstream {
+                        guard case .stdout(let text) = event else { continuation.yield(event); continue }
+                        let visible = filter.feed(text)
+                        if let (now, before) = filter.directories {
+                            self.lock.withLock { self._cwd = now; self._previous = before }
+                        }
+                        if !visible.isEmpty { continuation.yield(.stdout(visible)) }
+                    }
+                    let rest = filter.finish()
+                    if !rest.isEmpty { continuation.yield(.stdout(rest)) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// runLine 實際送出的指令：比 prefixed 多了上一個位置（`cd -` 才有效）與結束時的回報（trap … EXIT，不影響結束碼）。
+    /// 回報寫在 { } 裡並把 fd 2、3 導到 /dev/null，set -x 的追蹤才不會顯示這一段。
+    func prefixedLine(_ command: String, nonce: String) -> String {
+        let report = "{ \\set +x; \\printf '\\036\(nonce)\\037%s\\037%s\\036' \"$PWD\" \"$OLDPWD\"; } 2>/dev/null 3>/dev/null"
+        let trap = "trap " + ShellQuote.quote(report) + " EXIT"
+        // 先到上一個位置再到目前位置，cd - 才知道要回哪裡（zsh 不看 OLDPWD 變數，不能直接設定）
+        guard let previous else { return prefixed(command, setup: ["unset OLDPWD", trap]) }
+        return "cd -- \(ShellQuote.quote(previous)) 2>/dev/null\n" + prefixed(command, setup: [trap])
+    }
+
     public func close() async { await runner.close() }
 
     /// 實際送出的指令（顯示給使用者學習時用原本的 command，這個只給執行用）
@@ -121,11 +161,13 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     /// set -x                           ← 放在最後，只追蹤使用者的指令
     /// 指令                              ← zsh 是 eval '指令'：zsh -c 會先解析整段，同一段定義的別名不會生效
     /// ```
-    public func prefixed(_ command: String) -> String {
+    public func prefixed(_ command: String) -> String { prefixed(command, setup: []) }
+
+    private func prefixed(_ command: String, setup: [String]) -> String {
         let (cwd, aliases, trace) = lock.withLock { (_cwd, _aliases, _trace) }
         let cd = "cd -- \(ShellQuote.quote(cwd)) || exit 1"
-        guard !aliases.isEmpty || trace else { return "\(cd); \(command)" }
-        var lines = [cd]
+        guard !aliases.isEmpty || trace || !setup.isEmpty else { return "\(cd); \(command)" }
+        var lines = [cd] + setup
         if !aliases.isEmpty {
             if shell == .bash { lines.append("shopt -s expand_aliases") }
             lines += aliases.map(\.definition)

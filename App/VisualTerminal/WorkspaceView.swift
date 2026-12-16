@@ -54,8 +54,8 @@ struct WorkspaceView: View {
                 Button("中斷連線") {
                     Task {
                         if let tabs {
-                            for tab in tabs.tabs where tab.isRunning {
-                                tab.stop()
+                            for tab in tabs.tabs {
+                                tab.stopAll()
                             }
                         }
                         await session.disconnect()
@@ -126,6 +126,10 @@ struct WorkspaceView: View {
             if tab.isRunning {
                 Image(systemName: "circle.fill")
                     .font(.system(size: 7))
+                    .foregroundStyle(.green)
+            } else if tab.hasBackground {
+                Image(systemName: "moon.fill")
+                    .font(.system(size: 9))
                     .foregroundStyle(.green)
             } else {
                 Image(systemName: "terminal")
