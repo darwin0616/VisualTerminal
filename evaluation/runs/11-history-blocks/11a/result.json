@@ -1,0 +1,21 @@
+{
+  "step": "steps/11a-history-kinds.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "BlockKind.swift",
+        "BlockOptions.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 486.4,
+      "eval_count": 5798,
+      "prompt_eval_count": 6992,
+      "done_reason": "stop"
+    }
+  ]
+}

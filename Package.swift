@@ -42,6 +42,8 @@ let package = Package(
         .executableTarget(name: "vt-variable-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         // 驗收第 15 章的內嵌 $( ) 與檢查變數拼塊（符號連結）
         .executableTarget(name: "vt-embed-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收第 16 章的歷史紀錄與重複執行（符號連結）
+        .executableTarget(name: "vt-history-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

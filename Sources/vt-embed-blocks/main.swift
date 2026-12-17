@@ -116,7 +116,7 @@ func kinds(_ m: [Block]) -> [BlockKind] { m.map(\.kind) }
     check(pipelineIsDestructive([b(.remove) { $0.paths = ["a"] }, embed, text()]), "內嵌裡的刪除也算")
 
     print("\n== 4. 分類")
-    let k = BlockKind.allCases, new = Array(k.suffix(2))
+    let k = Array(BlockKind.allCases.prefix(43)), new = Array(k.suffix(2))
     check(k.count == 43 && new == [.embed, .unboundCheck], "共 43 種，新的 2 種在最後（\(k.count)）")
     check(new.map(\.category) == [.control, .shell] && new.map(\.title) == ["內嵌 $( )", "檢查變數"], "分類與名稱")
     check(BlockKind.embed.isConnector && k.filter(\.isConnector) == [.thenAlways, .thenSuccess, .thenFailure, .embed], "內嵌是連接拼塊")

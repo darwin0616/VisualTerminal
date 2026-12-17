@@ -432,6 +432,51 @@ extension BlockCard {
             Text("目前：\(model.nounset ? "開啟" : "關閉")。開啟後，使用不存在的變數時會顯示 unbound variable 並停止，不會代入空白。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .historyList:
+            Toggle("只列出最近的指令", isOn: binding(\.historyLimited))
+            if block.historyLimited {
+                Stepper("數量：\(block.count)", value: binding(\.count), in: 1...10000)
+            }
+            Text("列出這個分頁執行過的指令與編號。紀錄只放在 App 裡，中斷連線後消失，不會寫入伺服器的歷史檔。數量上限依 HISTSIZE 變數，沒有設定時是 1000。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .historyRepeat:
+            Picker("要重複的指令", selection: binding(\.repeatMode)) {
+                ForEach(RepeatMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            switch block.repeatMode {
+            case .last:
+                EmptyView()
+            case .number:
+                HStack {
+                    Text("編號")
+                    TextField("編號", text: intFieldBinding(\.repeatNumber, range: 1...1_000_000))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 90)
+                        .accessibilityIdentifier("repeatNumberField")
+                }
+            case .prefix, .containing:
+                TextField(block.repeatMode == .prefix ? "指令的開頭，例如 echo" : "指令裡包含的文字", text: binding(\.repeatText))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("repeatTextField")
+            }
+            if case .again(let event)? = block.directoryAction {
+                if let found = model.history.find(event) {
+                    Text("會執行：" + found.command)
+                        .font(.system(.caption, design: .monospaced))
+                        .lineLimit(2)
+                } else {
+                    Text("找不到符合的指令")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Text("執行後，拼塊區會換成當時的拼塊；寫入或刪除的指令一樣會先確認。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }

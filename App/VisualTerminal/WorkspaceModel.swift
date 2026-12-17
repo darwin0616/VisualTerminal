@@ -13,6 +13,7 @@ struct LogEntry: Identifiable {
     var running = true
     var background = false
     var prompt: String?      // 設定過 PS1 時的提示字元；nil 時顯示「目錄 $」
+    var blocks: [Block] = []   // 執行當時的拼塊，可以放回拼塊區
 
     init(command: String) {
         self.id = UUID()
@@ -46,6 +47,7 @@ final class WorkspaceModel {
     var aliases: [ShellAlias] = []
     var trace = false
     var nounset = false
+    private(set) var history = CommandHistory<[Block]>()
     var variables: [ShellVariable] = []
     var acceptsInput = false
     private var inputContinuation: AsyncStream<String>.Continuation?
@@ -94,7 +96,7 @@ final class WorkspaceModel {
         if kind.isConnector {
             if blocks.isEmpty { return }
             if blocks.last?.kind == .background { return }
-            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .unboundCheck || $0.kind == .directoryStack }) { return }
+            if blocks.contains(where: { $0.kind.isAlone }) { return }
             // 【Claude 修正】10d 沒有限定「內嵌」，連 ; && || 也不能接在子 shell 後面
             if kind == .embed, blocks.contains(where: { $0.kind == .childShell }) { return }
             if blocks.last?.kind.isConnector == true {
@@ -108,7 +110,7 @@ final class WorkspaceModel {
         if kind == .background {
             if blocks.isEmpty { return }
             if blocks.last?.kind.isConnector == true || blocks.last?.kind == .background { return }
-            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .unboundCheck || $0.kind == .directoryStack || $0.kind == .alias || $0.kind == .variable || $0.kind == .childShell }) { return }
+            if blocks.contains(where: { $0.kind.isAlone || $0.kind == .alias || $0.kind == .variable || $0.kind == .childShell }) { return }
             blocks.append(block)
             return
         }
@@ -125,10 +127,10 @@ final class WorkspaceModel {
             }
         }
 
-        if !before.isEmpty && (kind.isTerminal || kind == .traceExpansion || kind == .unboundCheck || kind == .directoryStack) {
+        if !before.isEmpty && kind.isAlone {
             return
         }
-        if kind.isTerminal || kind == .traceExpansion || kind == .unboundCheck || kind == .directoryStack || kind == .alias || kind == .variable || kind == .childShell {
+        if kind.isAlone || kind == .alias || kind == .variable || kind == .childShell {
             let newAfter: [Block] = []
             blocks = before + adding(block, to: Array(blocks[range])) + newAfter
             return
@@ -229,12 +231,18 @@ final class WorkspaceModel {
     func run() {
         guard canRun else { return }
 
+        if case .again(let event)? = pipelineAction(blocks) {
+            repeatCommand(event)
+            return
+        }
+
         if let action = pipelineAction(blocks) {
             let display = pipelineDisplay(blocks) ?? ""
             let entry = LogEntry(command: display, directory: cwdDisplay)
             log.append(entry)
             let entryID = entry.id
             loadPrompt(for: entryID)
+            remember(display, entryID: entryID)
             isRunning = true
             runTask = Task { [weak self] in
                 guard let self else { return }
@@ -251,6 +259,26 @@ final class WorkspaceModel {
         }
 
         execute()
+    }
+
+    /// 重複執行舊的指令：把當時的拼塊放回拼塊區再執行，所以寫入與刪除一樣會先確認
+    private func repeatCommand(_ event: HistoryEvent) {
+        guard let found = history.find(event) else {
+            var entry = LogEntry(command: event.description, directory: cwdDisplay)
+            entry.output = "\(event)：找不到符合的指令（event not found）\n"
+            entry.exitCode = 1
+            entry.running = false
+            log.append(entry)
+            return
+        }
+        blocks = found.item.map { $0.copied() }
+        run()
+    }
+
+    /// 把某一筆紀錄當時的拼塊放回拼塊區（不執行）
+    func reuse(_ id: UUID) {
+        guard let entry = log.first(where: { $0.id == id }), !entry.blocks.isEmpty else { return }
+        blocks = entry.blocks.map { $0.copied() }
     }
 
     func confirmRun() {
@@ -352,6 +380,10 @@ final class WorkspaceModel {
             case .nounset(let on):
                 shell.setNounset(on)
                 setOutput(on ? "之後使用不存在的變數時會顯示錯誤（unbound variable）\n" : "不存在的變數會代入空白\n", exitCode: 0, to: entryID)
+            case .history(let count):
+                setOutput(history.listing(count), exitCode: 0, to: entryID)
+            case .again:
+                break
             }
         } catch {
             setOutput(error.localizedDescription + "\n", exitCode: 1, to: entryID)
@@ -369,6 +401,7 @@ final class WorkspaceModel {
         log.append(entry)
         let entryID = entry.id
         loadPrompt(for: entryID)
+        remember(cmd, entryID: entryID)
         isRunning = true
 
         let events: AsyncThrowingStream<SSHOutput, Error>
@@ -398,6 +431,8 @@ final class WorkspaceModel {
             if !Task.isCancelled, let shell = self.shell {
                 self.cwdDisplay = shell.displayCwd
                 self.variables = shell.variables
+                let size = self.variables.first { $0.name == "HISTSIZE" }.flatMap { Int($0.value) } ?? 1000
+                self.history.limit = size < 0 ? Int.max : size
             }
             self.finish(entryID)
         }
@@ -411,6 +446,7 @@ final class WorkspaceModel {
         log.append(entry)
         let entryID = entry.id
         loadPrompt(for: entryID)
+        remember(display, entryID: entryID)
 
         let events = shell.run(cmd)
         backgroundTasks[entryID] = Task { [weak self] in
@@ -445,6 +481,14 @@ final class WorkspaceModel {
         guard let idx = log.firstIndex(where: { $0.id == id }) else { return }
         log[idx].output = text
         log[idx].exitCode = exitCode
+    }
+
+    /// 記住執行的指令與當時的拼塊（歷史紀錄、放回拼塊）。要在執行之前呼叫，history 才會列出自己
+    private func remember(_ command: String, entryID: UUID) {
+        history.add(command, item: blocks)
+        if let idx = log.firstIndex(where: { $0.id == entryID }) {
+            log[idx].blocks = blocks
+        }
     }
 
     /// 設定過 PS1 時，取得這一筆紀錄的提示字元。要在執行指令之前呼叫（用執行前的位置）

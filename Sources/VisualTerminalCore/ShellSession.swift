@@ -195,8 +195,13 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     private func prefixed(_ command: String, setup: [String], options: Bool = true) -> String {
         let (cwd, aliases, trace, nounset, variables, unset) = lock.withLock { (_cwd, _aliases, _trace && options, _nounset && options, _variables, _unset) }
         let cd = "cd -- \(ShellQuote.quote(cwd)) || exit 1"
-        guard !aliases.isEmpty || trace || nounset || !setup.isEmpty || !variables.isEmpty || !unset.isEmpty else { return "\(cd); \(command)" }
+        // HISTSIZE、HISTFILE… 只有互動的 bash 才有（~/.bashrc 通常會設定）：指令用到時才問一次，結果和真的登入時相同
+        let history = shell == .bash && options && (command.contains("HISTSIZE") || command.contains("HISTFILE"))
+        guard !aliases.isEmpty || trace || nounset || !setup.isEmpty || !variables.isEmpty || !unset.isEmpty || history else { return "\(cd); \(command)" }
         var lines = [cd] + setup
+        if history {
+            lines.append("eval \"$(bash -ic 'declare -p HISTSIZE HISTFILE HISTFILESIZE' 2>/dev/null </dev/null | grep -E '^declare -[-x] HIST(SIZE|FILE|FILESIZE)=')\"")
+        }
         if !variables.isEmpty || !unset.isEmpty {
             // bash 把整段指令放在這個變數，執行 set 時會混進來（包括這些準備的行）
             if shell == .bash { lines.append("unset BASH_EXECUTION_STRING") }

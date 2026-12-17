@@ -23,6 +23,10 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
     case trace(Bool)
     /// set -u（true）／set +u（false）
     case nounset(Bool)
+    /// history（nil：全部）或 history 5：列出這一章執行過的指令（第 16 章，由練習框架記住）
+    case history(Int?)
+    /// 重複執行：!!、!55、!e、!?42
+    case again(HistoryEvent)
     /// 執行時保持鍵盤輸入開啟，送出 input（例如回答 rm -i 的 "y\n"）後送 EOF
     case runWithInput(String, input: String)
     /// 一行多個指令（; && ||）：整行交給 shell，cd 的效果會留到下一個操作（第 13 章）
@@ -56,6 +60,8 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
         case .unalias(let n): return "unalias " + n
         case .trace(let on): return on ? "set -x" : "set +x"
         case .nounset(let on): return on ? "set -u" : "set +u"
+        case .history(let n): return n.map { "history \($0)" } ?? "history"
+        case .again(let event): return event.description
         case .runWithInput(let c, let input):
             return c + "［輸入 " + input.replacingOccurrences(of: "\n", with: "⏎") + "］"
         }
@@ -153,8 +159,18 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
     var background: [Task<Void, Never>] = []
     var second: (task: Task<Void, Never>, output: OutputBox)?
 
+    var history = CommandHistory<ExerciseStep>()
+
     func perform(_ step: ExerciseStep, into r: inout StepResult) async throws {
+        switch step {   // 和 bash 相同：!! 記下的是展開後的指令
+        case .again, .mayFail: break
+        default: history.add(step.description, item: step)
+        }
         switch step {
+        case .history(let n): r.output = history.listing(n); r.exitCode = 0
+        case .again(let event):
+            guard let found = history.find(event) else { r.error = "\(event): event not found"; return }
+            try await perform(found.item, into: &r)
         case .cd(let t): try await session.changeDirectory(t)
         case .pushd(let p): r.stack = try await session.pushDirectory(p).map(session.display)
         case .popd: r.stack = try await session.popDirectory().map(session.display)

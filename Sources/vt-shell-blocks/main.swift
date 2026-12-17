@@ -63,6 +63,7 @@ func step(from blocks: [Block]) -> ExerciseStep? {
         case .unalias(let n): return .unalias(n)
         case .trace(let on): return .trace(on)
         case .nounset(let on): return .nounset(on)
+        default: return nil   // 階段 11 之後新增的操作，由各自的工具檢查
         }
     }
     return pipelineCommand(blocks).map(ExerciseStep.run)

@@ -112,6 +112,8 @@ enum DirectoryAction: Equatable, Sendable {
     case unalias(String)         // 移除別名
     case trace(Bool)             // true：set -x；false：set +x
     case nounset(Bool)           // true：set -u；false：set +u
+    case history(Int?)           // history（nil：全部）或 history 5
+    case again(HistoryEvent)     // 重複執行：!!、!55、!e、!?42
 }
 
 enum ByteFormat: String, CaseIterable, Identifiable, Sendable {
@@ -181,6 +183,21 @@ enum VariableScope: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .all: return "全部（set）"
         case .exported: return "已匯出（env）"
+        }
+    }
+}
+
+enum RepeatMode: String, CaseIterable, Identifiable, Sendable {
+    case last, number, prefix, containing
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .last: return "上一個（!!）"
+        case .number: return "編號（!5）"
+        case .prefix: return "開頭是（!e）"
+        case .containing: return "包含（!?字）"
         }
     }
 }

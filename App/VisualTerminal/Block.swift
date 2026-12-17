@@ -4,7 +4,7 @@ import Foundation
 import VisualTerminalCore
 
 struct Block: Identifiable, Equatable, Sendable {
-    let id: UUID
+    private(set) var id: UUID
     var kind: BlockKind
     var includeStopped = true
     var columns: [ContainerColumn] = [.name, .status]
@@ -58,6 +58,10 @@ struct Block: Identifiable, Equatable, Sendable {
     var exportVariable = false         // 設定變數時同時匯出（export x=…）
     var variableScope: VariableScope = .all
     var nounsetOn = true               // 檢查變數：true 是 set -u、false 是 set +u
+    var historyLimited = true          // 歷史紀錄：只列出最近幾個（history 10，數量用原本的 count）；false 是全部
+    var repeatMode: RepeatMode = .last
+    var repeatNumber = 1
+    var repeatText = ""                // 重複執行：開頭或包含的文字
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -68,6 +72,13 @@ struct Block: Identifiable, Equatable, Sendable {
         if kind == .copyBytes {
             self.count = 1
         }
+    }
+
+    /// 內容相同、id 不同的拼塊（把舊指令的拼塊放回拼塊區時用）
+    func copied() -> Block {
+        var copy = self
+        copy.id = UUID()
+        return copy
     }
 
     var cleanedPaths: [String] {
@@ -121,6 +132,20 @@ struct Block: Identifiable, Equatable, Sendable {
             return .trace(traceOn)
         case .unboundCheck:
             return .nounset(nounsetOn)
+        case .historyList:
+            if !historyLimited { return .history(nil) }
+            return count < 1 ? nil : .history(count)
+        case .historyRepeat:
+            switch repeatMode {
+            case .last:
+                return .again(.last)
+            case .number:
+                return repeatNumber < 1 ? nil : .again(.number(repeatNumber))
+            case .prefix, .containing:
+                let t = repeatText.trimmingCharacters(in: .whitespaces)
+                if t.isEmpty || t.contains("\n") { return nil }
+                return repeatMode == .prefix ? .again(.prefix(t)) : .again(.containing(t))
+            }
         default:
             return nil
         }
@@ -156,6 +181,13 @@ struct Block: Identifiable, Equatable, Sendable {
             return traceOn ? "set -x" : "set +x"
         case .unboundCheck:
             return nounsetOn ? "set -u" : "set +u"
+        case .historyList, .historyRepeat:
+            switch directoryAction {
+            case .history(nil): return "history"
+            case .history(let n?): return "history " + String(n)
+            case .again(let event): return event.description
+            default: return nil
+            }
         default:
             return command
         }

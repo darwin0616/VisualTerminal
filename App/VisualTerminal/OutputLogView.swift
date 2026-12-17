@@ -111,6 +111,16 @@ private struct LogEntryView: View {
                 } else {
                     Text("已結束")
                 }
+                if !entry.running && !entry.blocks.isEmpty {
+                    Button {
+                        model.reuse(entry.id)
+                    } label: {
+                        Image(systemName: "arrow.up.square")
+                    }
+                    .buttonStyle(.borderless)
+                    .help("把這個指令的拼塊放回拼塊區")
+                    .accessibilityLabel("放回拼塊")
+                }
             }
             .font(.caption)
             .foregroundStyle(.secondary)

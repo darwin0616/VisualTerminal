@@ -300,7 +300,7 @@ extension Block {
             }
         case .childShell:
             return "bash"
-        case .embed, .unboundCheck:
+        case .embed, .unboundCheck, .historyList, .historyRepeat:
             return nil
         }
     }
