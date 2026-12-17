@@ -31,6 +31,11 @@ extension Block {
         case .readFile:
             let cleaned = cleanedPaths
             guard !cleaned.isEmpty || argument != nil else { return nil }
+            if readMode == .redirect {
+                // < 只能接一個檔案，而且不展開萬用字元
+                guard cleaned.count == 1, argument == nil else { return nil }
+                return "cat < " + ShellQuote.path(cleaned[0])
+            }
             var cmd: String
             switch readMode {
             case .all: cmd = "cat"
@@ -44,6 +49,7 @@ extension Block {
             case .follow: cmd = "tail -f"
             case .strings: cmd = "strings"
             case .pager: cmd = "more"
+            case .redirect: return nil
             }
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
             if !cleaned.isEmpty {
@@ -147,7 +153,10 @@ extension Block {
         case .saveToFile:
             let p = path.trimmingCharacters(in: .whitespaces)
             guard !p.isEmpty else { return nil }
-            return (append ? ">> " : "> ") + ShellQuote.path(p)
+            let symbol = append ? ">> " : (forceOverwrite ? ">| " : "> ")
+            var result = symbol + ShellQuote.path(p)
+            if includeErrors { result += " 2>&1" }
+            return result
         case .fileType:
             let cleaned = cleanedPaths
             guard !cleaned.isEmpty || argument != nil else { return nil }
@@ -305,8 +314,17 @@ extension Block {
             }
         case .childShell:
             return "bash"
-        case .embed, .unboundCheck, .historyList, .historyRepeat:
+        case .embed, .unboundCheck, .historyList, .historyRepeat, .overwriteGuard:
             return nil
+        case .errorOutput:
+            switch errorMode {
+            case .discard: return "2> /dev/null"
+            case .merge: return "2>&1"
+            case .file:
+                let p = path.trimmingCharacters(in: .whitespaces)
+                guard !p.isEmpty else { return nil }
+                return (append ? "2>> " : "2> ") + ShellQuote.path(p)
+            }
         }
     }
 }

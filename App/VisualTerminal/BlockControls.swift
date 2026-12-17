@@ -52,6 +52,11 @@ extension BlockCard {
                 Stepper("行數：\(block.count)", value: binding(\.count), in: 1...10000)
             }
             pathList("檔案路徑，例如 /etc/passwd、~/logs/*.log", addTitle: "加入檔案")
+            if block.readMode == .redirect {
+                Text("由 shell 打開檔案，再當成 cat 的輸入。只能選一個檔案，不能用萬用字元。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if block.readMode == .follow {
                 Text("會一直執行並即時顯示新增的內容，按「停止」結束。要同時執行其他指令，請開新的終端機分頁（⌘T）。")
                     .font(.caption)
@@ -183,6 +188,15 @@ extension BlockCard {
                 Text("附加到最後（>>）").tag(true)
             }
             .pickerStyle(.segmented)
+            if !block.append {
+                Toggle("強制覆蓋（>|），不管「保護檔案」", isOn: binding(\.forceOverwrite))
+            }
+            Toggle("最後一個指令的錯誤訊息也存進去（2>&1）", isOn: binding(\.includeErrors))
+            if model.noclobber && !block.append && !block.forceOverwrite {
+                Text("保護檔案已開啟：檔案已經存在時會顯示錯誤，不會覆蓋。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         case .fileType:
             pathList("檔案路徑，例如 /bin/cat", addTitle: "加入檔案")
         case .download:
@@ -488,6 +502,44 @@ extension BlockCard {
                 }
             }
             Text("執行後，拼塊區會換成當時的拼塊；寫入或刪除的指令一樣會先確認。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .errorOutput:
+            Picker("錯誤訊息", selection: binding(\.errorMode)) {
+                ForEach(ErrorMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            switch block.errorMode {
+            case .discard:
+                Text("不顯示前一個指令的錯誤訊息。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            case .file:
+                TextField("錯誤訊息的檔案，例如 errors.txt", text: binding(\.path))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("errorFileField")
+                Picker("寫入方式", selection: binding(\.append)) {
+                    Text("覆蓋（2>）").tag(false)
+                    Text("附加到最後（2>>）").tag(true)
+                }
+                .pickerStyle(.segmented)
+            case .merge:
+                Text("錯誤訊息和輸出合在一起，後面的過濾才看得到。要一起存到檔案，請用「存到檔案」的選項。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Text("只作用在前一個指令。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .overwriteGuard:
+            Picker("設定", selection: binding(\.noclobberOn)) {
+                Text("開啟（set -o noclobber）").tag(true)
+                Text("關閉（set +o noclobber）").tag(false)
+            }
+            .pickerStyle(.segmented)
+            Text("目前：\(model.noclobber ? "開啟" : "關閉")。開啟後，「存到檔案」不會覆蓋已經存在的檔案；附加（>>）和強制覆蓋（>|）不受影響。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

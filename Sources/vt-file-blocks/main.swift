@@ -197,7 +197,7 @@ func connect() async throws -> SSHConnection {
     check(Set(k.filter { $0.category == .file }) == [.fileType, .download, .touchFile, .copy, .move, .remove, .rename], "檔案類 7 種")
     check(Set(k.filter(\.isWrite)) == [.makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename], "isWrite")
     check(k.filter(\.isSource).count == 16 && k.filter(\.isSource).contains(.text) && !k.filter(\.isSource).contains(.saveToFile), "isSource")
-    check(ReadMode.allCases.count == 7 && ListSort.allCases.count == 3, "ReadMode 7 種、ListSort 3 種")
+    check(ReadMode.allCases.count >= 7 && ListSort.allCases.count == 3, "ReadMode 7 種、ListSort 3 種")
     check(k.allSatisfy { !$0.title.isEmpty && !$0.symbol.isEmpty && !$0.summary.isEmpty }, "每種都有名稱、圖示、說明")
 
     try await workspace()

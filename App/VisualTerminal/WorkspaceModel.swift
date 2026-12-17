@@ -49,6 +49,7 @@ final class WorkspaceModel {
     var aliases: [ShellAlias] = []
     var trace = false
     var nounset = false
+    var noclobber = false
     private(set) var history = CommandHistory<[Block]>()
     var variables: [ShellVariable] = []
     var acceptsInput = false
@@ -118,6 +119,20 @@ final class WorkspaceModel {
             return
         }
 
+        // 錯誤訊息：接在目前這一段最後一個指令後面（存到檔案的前面）；那裡已經有一塊時換掉
+        if kind == .errorOutput {
+            let active = activeSegmentRange(blocks)
+            var index = active.upperBound
+            if index > active.lowerBound, blocks[index - 1].kind.isSink { index -= 1 }
+            guard index > active.lowerBound else { return }
+            if blocks[index - 1].kind == .errorOutput {
+                blocks[index - 1] = block
+            } else if blocks[index - 1].kind.acceptsErrorOutput {
+                blocks.insert(block, at: index)
+            }
+            return
+        }
+
         let range = activeSegmentRange(blocks)
         let before = Array(blocks[..<range.lowerBound])
         let after = Array(blocks[range.upperBound...])
@@ -138,7 +153,8 @@ final class WorkspaceModel {
             blocks = before + adding(block, to: Array(blocks[range])) + newAfter
             return
         }
-        blocks = before + adding(block, to: Array(blocks[range])) + after
+        // 換掉的資料來源不能接「錯誤訊息」時，把它一起拿掉
+        blocks = pipelineNormalized(before + adding(block, to: Array(blocks[range])) + after)
     }
 
     /// 把一塊加進一段（一條管線）裡，回傳新的一段
@@ -414,6 +430,9 @@ final class WorkspaceModel {
             case .nounset(let on):
                 shell.setNounset(on)
                 setOutput(on ? "之後使用不存在的變數時會顯示錯誤（unbound variable）\n" : "不存在的變數會代入空白\n", exitCode: 0, to: entryID)
+            case .noclobber(let on):
+                shell.setNoclobber(on)
+                setOutput(on ? "之後存到已經存在的檔案時會顯示錯誤，不會覆蓋\n" : "存到已經存在的檔案時會直接覆蓋\n", exitCode: 0, to: entryID)
             case .history(let count):
                 setOutput(history.listing(count), exitCode: 0, to: entryID)
             case .again:
@@ -426,6 +445,7 @@ final class WorkspaceModel {
         aliases = shell.aliases
         trace = shell.trace
         nounset = shell.nounset
+        noclobber = shell.noclobber
         finish(entryID)
     }
 

@@ -104,6 +104,7 @@ extension ShellQuote {
 
 extension ShellQuote {
     /// 雙引號包起來，只讓變數（`$NAME`、`${NAME}`）由 shell 代入（第 14 章 `echo "Hello $USER"`）。
+    /// `$-`（目前的 shell 選項，第 18 章）後面是空白或結尾時也會代入；`US$-5` 照原樣。
     /// 其他都照原樣：`$(…)`、反引號、`\\`、`"`、`$5`、`${x:-…}` 會加反斜線，不會執行指令。
     public static func expanding(_ s: String) -> String {
         let u = Array(s.unicodeScalars)
@@ -116,6 +117,7 @@ extension ShellQuote {
             case "$":
                 let next = i + 1 < u.count ? u[i + 1] : " "
                 var variable = isStart(next)
+                if next == "-" { variable = i + 2 >= u.count || u[i + 2].properties.isWhitespace }
                 if next == "{", i + 2 < u.count, isStart(u[i + 2]), let end = u[(i + 2)...].firstIndex(where: { !isName($0) }) {
                     variable = u[end] == "}"
                 }

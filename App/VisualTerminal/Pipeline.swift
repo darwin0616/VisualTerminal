@@ -25,7 +25,26 @@ func escapeReplacement(_ s: String) -> String {
     return result
 }
 
-private func segmentParts(_ blocks: [Block], embedding argument: String? = nil) -> (head: String, trailer: String)? {
+/// 把「錯誤訊息」從一段裡拿出來：main 是其他拼塊，suffixes 是每一塊後面要接的文字（沒有時是空字串）。
+/// 位置不對（在最前面、連續兩個、接在不能接的拼塊後面）或沒填完時是 nil
+private func splitErrorOutput(_ blocks: [Block]) -> (main: [Block], suffixes: [String])? {
+    var main: [Block] = []
+    var suffixes: [String] = []
+    for (i, block) in blocks.enumerated() {
+        if block.kind == .errorOutput {
+            guard i > 0, blocks[i - 1].kind.acceptsErrorOutput, let text = block.command else { return nil }
+            suffixes[suffixes.count - 1] = " " + text
+        } else {
+            main.append(block)
+            suffixes.append("")
+        }
+    }
+    return (main, suffixes)
+}
+
+private func segmentParts(_ segment: [Block], embedding argument: String? = nil) -> (head: String, trailer: String)? {
+    guard let split = splitErrorOutput(segment) else { return nil }
+    let blocks = split.main
     guard !blocks.isEmpty else { return nil }
     if blocks.contains(where: { $0.kind.isTerminal }) && blocks.count != 1 { return nil }
     if blocks.contains(where: { $0.kind.isSession }) && blocks.count != 1 { return nil }
@@ -57,7 +76,7 @@ private func segmentParts(_ blocks: [Block], embedding argument: String? = nil) 
     for (index, block) in body.enumerated() {
         let cmd = index == 0 ? block.command(embedding: argument) : block.command
         guard let cmd else { return nil }
-        commands.append(cmd)
+        commands.append(cmd + split.suffixes[index])
     }
     if let sink {
         guard let sinkCmd = sink.command else { return nil }
@@ -67,7 +86,8 @@ private func segmentParts(_ blocks: [Block], embedding argument: String? = nil) 
     // 有 saveToFile 時，body 與 sink 之間是空白而非管線
     if let sink {
         let bodyCmds = body.enumerated().compactMap { index, block in
-            index == 0 ? block.command(embedding: argument) : block.command
+            let cmd = index == 0 ? block.command(embedding: argument) : block.command
+            return cmd.map { $0 + split.suffixes[index] }
         }
         guard bodyCmds.count == body.count else { return nil }
         guard let sinkCmd = sink.command else { return nil }
@@ -200,6 +220,8 @@ func pipelineNormalized(_ blocks: [Block]) -> [Block] {
             if result.isEmpty || result.last?.kind.isConnector == true { continue }
         } else if block.kind == .background {
             if result.isEmpty || result.last?.kind.isConnector == true { continue }
+        } else if block.kind == .errorOutput {
+            if result.last?.kind.acceptsErrorOutput != true { continue }
         }
         result.append(block)
     }
@@ -211,6 +233,7 @@ func pipelineIsWrite(_ blocks: [Block]) -> Bool {
         guard let first = segment.blocks.first else { continue }
         if first.kind.isWrite { return true }
         if let last = segment.blocks.last, last.kind.isSink { return true }
+        if segment.blocks.contains(where: { $0.kind == .errorOutput && $0.errorMode == .file }) { return true }
     }
     return false
 }

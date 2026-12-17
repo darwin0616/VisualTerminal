@@ -72,7 +72,7 @@ enum ManualMode: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum ReadMode: String, CaseIterable, Identifiable, Sendable {
-    case all, reverse, head, tail, follow, strings, pager
+    case all, reverse, head, tail, follow, strings, pager, redirect
 
     var id: String { rawValue }
 
@@ -85,6 +85,7 @@ enum ReadMode: String, CaseIterable, Identifiable, Sendable {
         case .follow: return "持續追蹤（tail -f）"
         case .strings: return "可讀字串（strings）"
         case .pager: return "分頁（more）"
+        case .redirect: return "從檔案輸入（cat <）"
         }
     }
 }
@@ -114,6 +115,7 @@ enum DirectoryAction: Equatable, Sendable {
     case nounset(Bool)           // true：set -u；false：set +u
     case history(Int?)           // history（nil：全部）或 history 5
     case again(HistoryEvent)     // 重複執行：!!、!55、!e、!?42
+    case noclobber(Bool)         // true：set -o noclobber；false：set +o noclobber
 }
 
 enum ByteFormat: String, CaseIterable, Identifiable, Sendable {
@@ -198,6 +200,20 @@ enum RepeatMode: String, CaseIterable, Identifiable, Sendable {
         case .number: return "編號（!5）"
         case .prefix: return "開頭是（!e）"
         case .containing: return "包含（!?字）"
+        }
+    }
+}
+
+enum ErrorMode: String, CaseIterable, Identifiable, Sendable {
+    case discard, file, merge
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .discard: return "丟掉（2> /dev/null）"
+        case .file: return "存到檔案（2>）"
+        case .merge: return "併入輸出（2>&1）"
         }
     }
 }

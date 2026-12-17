@@ -1,0 +1,21 @@
+{
+  "step": "steps/13a-redirect-kinds.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "BlockKind.swift",
+        "BlockOptions.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 509.3,
+      "eval_count": 6153,
+      "prompt_eval_count": 7405,
+      "done_reason": "stop"
+    }
+  ]
+}

@@ -34,6 +34,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case variable, listVariables, childShell
     case embed, unboundCheck
     case historyList, historyRepeat
+    case errorOutput, overwriteGuard
 
     var id: String { rawValue }
 
@@ -48,6 +49,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .alias, .traceExpansion, .variable, .listVariables, .childShell, .unboundCheck, .historyList, .historyRepeat: return .shell
         case .terminalDevice: return .source
         case .thenAlways, .thenSuccess, .thenFailure, .background, .wait, .embed: return .control
+        case .errorOutput: return .output
+        case .overwriteGuard: return .shell
         }
     }
 
@@ -90,13 +93,13 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
 
     /// 改變工作階段的設定（別名、set -x、變數）或啟動子 shell，一段裡只能單獨使用
     var isSession: Bool {
-        self == .alias || self == .traceExpansion || self == .variable || self == .childShell || self == .unboundCheck || self == .historyList || self == .historyRepeat
+        self == .alias || self == .traceExpansion || self == .variable || self == .childShell || self == .unboundCheck || self == .historyList || self == .historyRepeat || self == .overwriteGuard
     }
 
     /// 整個拼塊區只能有這一塊：不能用連接拼塊接其他指令，也不能在背景執行
     var isAlone: Bool {
         switch self {
-        case .terminalDevice, .traceExpansion, .unboundCheck, .directoryStack, .historyList, .historyRepeat: return true
+        case .terminalDevice, .traceExpansion, .unboundCheck, .directoryStack, .historyList, .historyRepeat, .overwriteGuard: return true
         default: return false
         }
     }
@@ -123,6 +126,12 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .text, .listDirectory, .readFile, .fileType: return true
         default: return false
         }
+    }
+
+    /// 後面可以接「錯誤訊息」。刪除不行（rm -i 的詢問也是錯誤輸出，會看不到）；說明文件不行（指令裡有管線，只會作用在 col）
+    var acceptsErrorOutput: Bool {
+        if isSession || isTerminal || self == .remove || self == .manual { return false }
+        return isSource || category == .filter
     }
 
     var title: String {
@@ -172,6 +181,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .unboundCheck: return "檢查變數"
         case .historyList: return "歷史紀錄"
         case .historyRepeat: return "重複執行"
+        case .errorOutput: return "錯誤訊息"
+        case .overwriteGuard: return "保護檔案"
         }
     }
 
@@ -222,6 +233,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .unboundCheck: return "exclamationmark.questionmark"
         case .historyList: return "clock.arrow.circlepath"
         case .historyRepeat: return "repeat"
+        case .errorOutput: return "exclamationmark.bubble"
+        case .overwriteGuard: return "lock.doc"
         }
     }
 
@@ -272,6 +285,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .unboundCheck: return "使用不存在的變數時顯示錯誤（set -u）"
         case .historyList: return "列出這個分頁執行過的指令（history）"
         case .historyRepeat: return "再執行一次舊的指令（!!、!編號、!開頭、搜尋）"
+        case .errorOutput: return "前一個指令的錯誤訊息要丟掉、存檔或併入輸出（2>）"
+        case .overwriteGuard: return "存檔時不覆蓋已經存在的檔案（set -o noclobber）"
         }
     }
 }

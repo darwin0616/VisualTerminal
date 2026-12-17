@@ -76,6 +76,7 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     private var _aliases: [ShellAlias] = []
     private var _trace = false
     private var _nounset = false
+    private var _noclobber = false
     private var _variables: [ShellVariable] = []
     private var _unset: [String] = []   // 使用者用 unset 移除的變數（登入時就有的，每次都要再移除）
 
@@ -92,6 +93,9 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     public var trace: Bool { lock.withLock { _trace } }
     /// `set -u`：代入不存在的變數時顯示錯誤並停止，不是代入空白
     public var nounset: Bool { lock.withLock { _nounset } }
+
+    /// `set -o noclobber`：`>` 不會覆蓋已經存在的檔案（`>|` 與 `>>` 不受影響）
+    public var noclobber: Bool { lock.withLock { _noclobber } }
 
     /// 連線後建立：先執行一次 pwd 取得家目錄（目前位置從家目錄開始），同時判斷是哪種 shell。
     public static func start(_ runner: any CommandRunner) async throws -> ShellSession {
@@ -193,11 +197,11 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     public func prefixed(_ command: String) -> String { prefixed(command, setup: []) }
 
     private func prefixed(_ command: String, setup: [String], options: Bool = true) -> String {
-        let (cwd, aliases, trace, nounset, variables, unset) = lock.withLock { (_cwd, _aliases, _trace && options, _nounset && options, _variables, _unset) }
+        let (cwd, aliases, trace, nounset, noclobber, variables, unset) = lock.withLock { (_cwd, _aliases, _trace && options, _nounset && options, _noclobber && options, _variables, _unset) }
         let cd = "cd -- \(ShellQuote.quote(cwd)) || exit 1"
         // HISTSIZE、HISTFILE… 只有互動的 bash 才有（~/.bashrc 通常會設定）：指令用到時才問一次，結果和真的登入時相同
         let history = shell == .bash && options && (command.contains("HISTSIZE") || command.contains("HISTFILE"))
-        guard !aliases.isEmpty || trace || nounset || !setup.isEmpty || !variables.isEmpty || !unset.isEmpty || history else { return "\(cd); \(command)" }
+        guard !aliases.isEmpty || trace || nounset || noclobber || !setup.isEmpty || !variables.isEmpty || !unset.isEmpty || history else { return "\(cd); \(command)" }
         var lines = [cd] + setup
         if history {
             lines.append("eval \"$(bash -ic 'declare -p HISTSIZE HISTFILE HISTFILESIZE' 2>/dev/null </dev/null | grep -E '^declare -[-x] HIST(SIZE|FILE|FILESIZE)=')\"")
@@ -211,6 +215,11 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
         if !aliases.isEmpty {
             if shell == .bash { lines.append("shopt -s expand_aliases") }
             lines += aliases.map(\.definition)
+        }
+        if noclobber {
+            // zsh 開啟 noclobber 後，>> 也不能建立新檔案；改成和 bash 相同
+            if shell == .zsh { lines.append("setopt appendcreate") }
+            lines.append("set -o noclobber")
         }
         if nounset { lines.append("set -u") }
         if trace {
@@ -317,6 +326,11 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     /// `set -u`／`set +u`（第 15 章，和 `set -o nounset` 相同）：只改這裡記住的狀態，下一個指令起生效
     public func setNounset(_ on: Bool) {
         lock.withLock { _nounset = on }
+    }
+
+    /// `set -o noclobber`／`set +o noclobber`（第 18 章，和 `set -C` 相同）：只改這裡記住的狀態，下一個指令起生效
+    public func setNoclobber(_ on: Bool) {
+        lock.withLock { _noclobber = on }
     }
 
     /// 別名的名稱：英文字母、數字、_ . + -，不以 - 開頭（不需要加引號，也不會被當成選項）

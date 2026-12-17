@@ -64,6 +64,10 @@ struct Block: Identifiable, Equatable, Sendable {
     var repeatText = ""                // 重複執行：開頭或包含的文字
     var expandWildcards = true         // 路徑裡的 * ? [ ] 由 shell 展開；false 時當成一般字元（加引號）
     var expandFiles = false            // 輸入文字：展開檔名（echo *），不加引號
+    var errorMode: ErrorMode = .discard   // 錯誤訊息；存到檔案時用原本的 path 與 append
+    var includeErrors = false          // 存到檔案：錯誤訊息也存進去（2>&1）
+    var forceOverwrite = false         // 存到檔案：強制覆蓋受保護的檔案（>|）
+    var noclobberOn = true             // 保護檔案：true 是 set -o noclobber、false 是 set +o noclobber
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -92,6 +96,7 @@ struct Block: Identifiable, Equatable, Sendable {
     /// 這種拼塊的路徑可以用萬用字元
     var usesWildcards: Bool {
         switch kind {
+        case .readFile where readMode == .redirect: return false
         case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump: return true
         default: return false
         }
@@ -147,6 +152,8 @@ struct Block: Identifiable, Equatable, Sendable {
             return .trace(traceOn)
         case .unboundCheck:
             return .nounset(nounsetOn)
+        case .overwriteGuard:
+            return .noclobber(noclobberOn)
         case .historyList:
             if !historyLimited { return .history(nil) }
             return count < 1 ? nil : .history(count)
@@ -196,6 +203,8 @@ struct Block: Identifiable, Equatable, Sendable {
             return traceOn ? "set -x" : "set +x"
         case .unboundCheck:
             return nounsetOn ? "set -u" : "set +u"
+        case .overwriteGuard:
+            return noclobberOn ? "set -o noclobber" : "set +o noclobber"
         case .historyList, .historyRepeat:
             switch directoryAction {
             case .history(nil): return "history"

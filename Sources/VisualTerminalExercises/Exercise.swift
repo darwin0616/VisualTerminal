@@ -23,6 +23,8 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
     case trace(Bool)
     /// set -u（true）／set +u（false）
     case nounset(Bool)
+    /// set -o noclobber（true）／set +o noclobber（false）
+    case noclobber(Bool)
     /// history（nil：全部）或 history 5：列出這一章執行過的指令（第 16 章，由練習框架記住）
     case history(Int?)
     /// 重複執行：!!、!55、!e、!?42
@@ -60,6 +62,7 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
         case .unalias(let n): return "unalias " + n
         case .trace(let on): return on ? "set -x" : "set +x"
         case .nounset(let on): return on ? "set -u" : "set +u"
+        case .noclobber(let on): return on ? "set -o noclobber" : "set +o noclobber"
         case .history(let n): return n.map { "history \($0)" } ?? "history"
         case .again(let event): return event.description
         case .runWithInput(let c, let input):
@@ -225,6 +228,8 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
             session.setTrace(on)
         case .nounset(let on):
             session.setNounset(on)
+        case .noclobber(let on):
+            session.setNoclobber(on)
         case .runWithInput(let c, let input):
             let (stream, keys) = AsyncStream.makeStream(of: String.self)
             keys.yield(input)

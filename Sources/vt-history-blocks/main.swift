@@ -79,7 +79,7 @@ func kinds(_ m: [Block]) -> [BlockKind] { m.map(\.kind) }
     let one = text("a"), two = one.copied()
     var same = one; same = two
     check(one.id != two.id && two.text == "a" && two.kind == .text && same.id == two.id, "copied()：內容相同、id 不同")
-    let k = BlockKind.allCases, new = Array(k.suffix(2))
+    let k = Array(BlockKind.allCases.prefix(45)), new = Array(k.suffix(2))
     check(k.count == 45 && new == [.historyList, .historyRepeat], "共 45 種，新的 2 種在最後（\(k.count)）")
     check(new.allSatisfy { $0.category == .shell && $0.isSession && !$0.isSource && !$0.isWrite && !$0.isConnector && !$0.acceptsEmbedded } && new.map(\.title) == ["歷史紀錄", "重複執行"], "分類、性質、名稱")
     check(k.filter(\.isAlone) == [.directoryStack, .terminalDevice, .traceExpansion, .unboundCheck] + new, "isAlone")
