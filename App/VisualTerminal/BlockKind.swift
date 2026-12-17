@@ -36,6 +36,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case historyList, historyRepeat
     case errorOutput, overwriteGuard
     case cutColumns, translate, compareLines, tee, onlineUsers, networkInfo
+    case findFiles, locateFiles, updateIndex, compress, decompress, showDate, calendar
 
     var id: String { rawValue }
 
@@ -54,6 +55,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .overwriteGuard: return .shell
         case .cutColumns, .translate, .compareLines, .tee: return .filter
         case .onlineUsers, .networkInfo: return .source
+        case .findFiles, .locateFiles, .updateIndex, .compress, .decompress: return .file
+        case .showDate, .calendar: return .source
         }
     }
 
@@ -65,7 +68,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
              .copyBytes, .byteDump, .terminalDevice,
              .splitArguments, .commandType, .alias,
              .variable, .listVariables, .childShell,
-             .onlineUsers, .networkInfo:
+             .onlineUsers, .networkInfo,
+             .findFiles, .locateFiles, .updateIndex, .compress, .decompress, .showDate, .calendar:
             return true
         case .wait: return true
         default: return false
@@ -81,7 +85,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
 
     var isWrite: Bool {
         switch self {
-        case .makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes: return true
+        case .makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes,
+             .updateIndex, .compress, .decompress: return true
         default: return false
         }
     }
@@ -198,6 +203,13 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .tee: return "同時存檔（tee）"
         case .onlineUsers: return "登入的使用者（who）"
         case .networkInfo: return "網路設定"
+        case .findFiles: return "尋找檔案（find）"
+        case .locateFiles: return "快速尋找（locate）"
+        case .updateIndex: return "建立索引（updatedb）"
+        case .compress: return "壓縮"
+        case .decompress: return "解壓縮"
+        case .showDate: return "日期時間（date）"
+        case .calendar: return "月曆（cal）"
         }
     }
 
@@ -256,6 +268,13 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .tee: return "arrow.triangle.branch"
         case .onlineUsers: return "person.2"
         case .networkInfo: return "network"
+        case .findFiles: return "doc.text.magnifyingglass"
+        case .locateFiles: return "hare"
+        case .updateIndex: return "books.vertical"
+        case .compress: return "archivebox"
+        case .decompress: return "shippingbox"
+        case .showDate: return "clock"
+        case .calendar: return "calendar"
         }
     }
 
@@ -314,6 +333,13 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .tee: return "把中間的結果存到檔案，同時繼續往下傳"
         case .onlineUsers: return "列出目前登入這台伺服器的使用者"
         case .networkInfo: return "顯示網路介面與 IP 位址（ifconfig、ip）"
+        case .findFiles: return "依名稱、類型、時間找檔案，可以對每個檔案執行動作"
+        case .locateFiles: return "用索引找檔案，很快，但找不到剛建立的檔案"
+        case .updateIndex: return "建立或更新「快速尋找」用的索引"
+        case .compress: return "壓縮檔案（gzip、bzip2）"
+        case .decompress: return "還原壓縮過的檔案（gunzip、bunzip2）"
+        case .showDate: return "顯示伺服器的日期與時間，可以指定格式"
+        case .calendar: return "顯示某個月或某一年的月曆"
         }
     }
 }

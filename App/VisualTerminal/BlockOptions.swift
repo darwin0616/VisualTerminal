@@ -72,7 +72,7 @@ enum ManualMode: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum ReadMode: String, CaseIterable, Identifiable, Sendable {
-    case all, reverse, head, tail, follow, strings, pager, redirect
+    case all, reverse, head, tail, follow, strings, pager, redirect, gzip, bzip2
 
     var id: String { rawValue }
 
@@ -86,6 +86,8 @@ enum ReadMode: String, CaseIterable, Identifiable, Sendable {
         case .strings: return "可讀字串（strings）"
         case .pager: return "分頁（more）"
         case .redirect: return "從檔案輸入（cat <）"
+        case .gzip: return "gzip 壓縮檔（zcat）"
+        case .bzip2: return "bzip2 壓縮檔（bzcat）"
         }
     }
 }
@@ -301,6 +303,93 @@ enum ContextMode: String, CaseIterable, Identifiable, Sendable {
         case .after: return "加上後面（-A）"
         case .before: return "加上前面（-B）"
         case .both: return "前後都加（-C）"
+        }
+    }
+}
+
+enum FindType: String, CaseIterable, Identifiable, Sendable {
+    case any, file, directory, link
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .any: return "全部"
+        case .file: return "檔案"
+        case .directory: return "目錄"
+        case .link: return "符號連結"
+        }
+    }
+}
+
+enum FindTimeMode: String, CaseIterable, Identifiable, Sendable {
+    case any, dates, files
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .any: return "不限"
+        case .dates: return "選日期"
+        case .files: return "和檔案比較"
+        }
+    }
+}
+
+enum FindAction: String, CaseIterable, Identifiable, Sendable {
+    case list, copy, move, remove
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .list: return "只列出"
+        case .copy: return "複製"
+        case .move: return "移動或改名"
+        case .remove: return "刪除"
+        }
+    }
+}
+
+enum CompressTool: String, CaseIterable, Identifiable, Sendable {
+    case gzip, bzip2
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .gzip: return "gzip（.gz）"
+        case .bzip2: return "bzip2（.bz2）"
+        }
+    }
+}
+
+enum DateMode: String, CaseIterable, Identifiable, Sendable {
+    case full, ymd, seconds, custom, convert
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .full: return "完整"
+        case .ymd: return "年/月/日"
+        case .seconds: return "Unix 秒數"
+        case .custom: return "自訂格式"
+        case .convert: return "換算秒數"
+        }
+    }
+}
+
+enum CalendarMode: String, CaseIterable, Identifiable, Sendable {
+    case current, month, year
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .current: return "這個月"
+        case .month: return "指定月份"
+        case .year: return "整年"
         }
     }
 }

@@ -248,6 +248,14 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
         return r.stdout.split(separator: "\0").map(String.init)
     }
 
+    /// 執行 `find … -print0`，列出找到的檔案，給「對每個檔案執行」之前的確認用（第 20 章）。
+    /// find 遇到沒有權限的目錄時結束碼是 1，但找到的檔案仍然正確，所以只有「什麼都沒找到而且有錯誤」才算失敗
+    public func found(_ command: String) async throws -> [String] {
+        let r = try await runner.runCollecting(prefixed(command, setup: [], options: false))
+        if r.exitCode != 0, r.stdout.isEmpty { throw ShellSessionError.unexpectedOutput(r.stderr) }
+        return r.stdout.split(separator: "\0").map(String.init)
+    }
+
     // MARK: 變數與提示字元
 
     private func remember(_ reported: [DirectoryReport.Variable]) {

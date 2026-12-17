@@ -50,6 +50,8 @@ let package = Package(
         .executableTarget(name: "vt-redirect-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         // 驗收第 19 章的過濾拼塊（符號連結）
         .executableTarget(name: "vt-filter-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收第 20 章的尋找、壓縮、日期、月曆拼塊（符號連結）
+        .executableTarget(name: "vt-tool-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

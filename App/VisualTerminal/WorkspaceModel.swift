@@ -287,7 +287,9 @@ final class WorkspaceModel {
             pendingConfirmation = cmd
             return
         }
-        guard let paths = pipelineMatchPaths(blocks), let shell else {
+        let paths = pipelineMatchPaths(blocks)
+        let listCommand = pipelineFindListCommand(blocks)
+        guard let shell, paths != nil || listCommand != nil else {
             pendingDetails = "這一行有多個指令，無法先列出符合的檔案。"
             pendingConfirmation = cmd
             return
@@ -297,7 +299,11 @@ final class WorkspaceModel {
         Task { [weak self] in
             var details: String
             do {
-                details = matchedFilesSummary(try await shell.matches(paths))
+                if let listCommand {
+                    details = matchedFilesSummary(try await shell.found(listCommand))
+                } else {
+                    details = matchedFilesSummary(try await shell.matches(paths ?? []))
+                }
             } catch {
                 details = "無法列出符合的檔案：" + error.localizedDescription
             }

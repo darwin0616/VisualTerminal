@@ -141,3 +141,12 @@ extension ShellQuote {
         }
     }
 }
+
+extension ShellQuote {
+    /// `find -exec` 的參數（第 20 章）：`{}` 代表找到的檔案，其他字元和 `path` 一樣安全。
+    /// `{}` 與 `{}l` 不加引號，比較好讀；有其他特殊字元時整個加引號，find 仍然會代換裡面的 `{}`
+    public static func placeholder(_ s: String) -> String {
+        let plain = s.replacingOccurrences(of: "{}", with: "X")
+        return path(plain) == plain ? s : path(s)
+    }
+}

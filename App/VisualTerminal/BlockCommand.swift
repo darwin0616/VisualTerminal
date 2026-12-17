@@ -49,6 +49,8 @@ extension Block {
             case .follow: cmd = "tail -f"
             case .strings: cmd = "strings"
             case .pager: cmd = "more"
+            case .gzip: cmd = "zcat"
+            case .bzip2: cmd = "bzcat"
             case .redirect: return nil
             }
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
@@ -394,6 +396,120 @@ extension Block {
             case .ifconfig: return "/sbin/ifconfig"
             case .ip: return "ip addr"
             }
+        case .findFiles:
+            guard let base = findBase else { return nil }
+            if findAction == .list { return base }
+            let verb = askEach ? " -ok " : " -exec "
+            if findAction == .remove {
+                return base + verb + "rm {} \\;"
+            }
+            if findAction == .copy || findAction == .move {
+                let dest = path.trimmingCharacters(in: .whitespaces)
+                guard !dest.isEmpty else { return nil }
+                var d = dest
+                if d.hasPrefix("-") { d = "./" + d }
+                if !d.contains("{}") && !d.hasSuffix("/") { d += "/" }
+                let cmdName = findAction == .copy ? "cp" : "mv"
+                return base + verb + cmdName + " {} " + ShellQuote.placeholder(d) + " \\;"
+            }
+            return nil
+        case .locateFiles:
+            let t = text.trimmingCharacters(in: .whitespaces)
+            guard !t.isEmpty else { return nil }
+            var cmd = "locate"
+            if ignoreCase { cmd += " -i" }
+            let idx = indexFile.trimmingCharacters(in: .whitespaces)
+            if !idx.isEmpty { cmd += " -d " + ShellQuote.path(idx) }
+            cmd += " -- " + ShellQuote.quote(t)
+            return cmd
+        case .updateIndex:
+            let idx = indexFile.trimmingCharacters(in: .whitespaces)
+            if idx.isEmpty { return "updatedb" }
+            let src = source.trimmingCharacters(in: .whitespaces)
+            let start = src.isEmpty ? "~" : src
+            return "updatedb -l 0 -o " + ShellQuote.path(idx) + " -U " + ShellQuote.path(start)
+        case .compress, .decompress:
+            let cleaned = cleanedPaths
+            guard !cleaned.isEmpty else { return nil }
+            let isCompress = kind == .compress
+            let toolName: String
+            if isCompress {
+                toolName = compressTool == .gzip ? "gzip" : "bzip2"
+            } else {
+                toolName = compressTool == .gzip ? "gunzip" : "bunzip2"
+            }
+            var cmd = toolName
+            if keepOriginal { cmd += " -k" }
+            if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
+            cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
+            return cmd
+        case .showDate:
+            switch dateMode {
+            case .full: return "date"
+            case .ymd: return "date +%Y/%m/%d"
+            case .seconds: return "date +%s"
+            case .custom:
+                guard !text.isEmpty, !text.contains("\n") else { return nil }
+                return "date " + ShellQuote.quote("+" + text)
+            case .convert:
+                let s = unixSeconds.trimmingCharacters(in: .whitespaces)
+                guard let n = Int(s) else { return nil }
+                return "date -d @" + String(n)
+            }
+        case .calendar:
+            switch calendarMode {
+            case .current: return "cal"
+            case .year:
+                guard (1...9999).contains(calendarYear) else { return nil }
+                return "cal " + String(calendarYear)
+            case .month:
+                guard (1...9999).contains(calendarYear), (1...12).contains(calendarMonth) else { return nil }
+                return "cal " + String(calendarMonth) + " " + String(calendarYear)
+            }
         }
+    }
+
+    /// find 的起點與條件，不包含動作；沒填完是 nil
+    private var findBase: String? {
+        let starts = cleanedPaths.isEmpty ? ["."] : cleanedPaths
+        let startPart = starts.map { p -> String in
+            let q = p.hasPrefix("-") ? "./" + p : p
+            return pathArgument(q)
+        }.joined(separator: " ")
+        var cmd = "find " + startPart
+        switch findType {
+        case .file: cmd += " -type f"
+        case .directory: cmd += " -type d"
+        case .link: cmd += " -type l"
+        case .any: break
+        }
+        let name = text.trimmingCharacters(in: .whitespaces)
+        if !name.isEmpty {
+            cmd += (ignoreCase ? " -iname " : " -name ") + (expandPattern ? ShellQuote.glob(name) : ShellQuote.quote(name))
+        }
+        switch findTimeMode {
+        case .any: break
+        case .dates:
+            guard useStart || useEnd else { return nil }
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd HH:mm"
+            if useStart { cmd += " -newermt " + ShellQuote.quote(formatter.string(from: startTime)) }
+            if useEnd { cmd += " ! -newermt " + ShellQuote.quote(formatter.string(from: endTime)) }
+        case .files:
+            let newer = newerFile.trimmingCharacters(in: .whitespaces)
+            let older = olderFile.trimmingCharacters(in: .whitespaces)
+            guard !newer.isEmpty || !older.isEmpty else { return nil }
+            if !newer.isEmpty { cmd += " -newer " + ShellQuote.path(newer) }
+            if !older.isEmpty { cmd += " ! -newer " + ShellQuote.path(older) }
+        }
+        return cmd
+    }
+
+    /// 先列出「尋找檔案」會改動哪些檔案（不執行動作）；其他情況是 nil
+    var findListCommand: String? {
+        // 【Claude 修正】15b 漏掉「沒填完（例如沒有目的地）時是 nil」
+        guard findChangesFiles, command != nil, let base = findBase else { return nil }
+        return base + " -print0"
     }
 }

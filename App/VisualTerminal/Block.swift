@@ -80,6 +80,25 @@ struct Block: Identifiable, Equatable, Sendable {
     var translateMode: TranslateMode = .replace   // 轉換字元：用原本的 text 與 replacement
     var compareMode: CompareMode = .onlyInput     // 比較清單：檔案用原本的 path
     var networkTool: NetworkTool = .ifconfig
+    var findType: FindType = .any
+    var expandPattern = false          // 尋找檔案：名稱（用原本的 text）不加引號，讓 shell 先展開
+    var findTimeMode: FindTimeMode = .any
+    var useStart = true                // 尋找檔案：比 startTime 新
+    var startTime: Date = Date().addingTimeInterval(-7 * 86_400)
+    var useEnd = false                 // 尋找檔案：不比 endTime 新
+    var endTime: Date = Date()
+    var newerFile = ""                 // 尋找檔案：比這個檔案新
+    var olderFile = ""                 // 尋找檔案：不比這個檔案新
+    var findAction: FindAction = .list // 目的地用原本的 path
+    var askEach = false                // 尋找檔案：每個檔案都先詢問（-ok）
+    var indexFile = ""                 // 快速尋找、建立索引：自己的索引檔；空的是系統索引
+    var compressTool: CompressTool = .gzip
+    var keepOriginal = false           // 壓縮、解壓縮：保留原本的檔案（-k）
+    var dateMode: DateMode = .full     // 自訂格式用原本的 text
+    var unixSeconds = "2000000000"     // 日期時間：要換算的秒數
+    var calendarMode: CalendarMode = .current
+    var calendarMonth = 1
+    var calendarYear = Calendar.current.component(.year, from: Date())
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -89,6 +108,9 @@ struct Block: Identifiable, Equatable, Sendable {
         }
         if kind == .copyBytes {
             self.count = 1
+        }
+        if kind == .findFiles || kind == .locateFiles {
+            self.ignoreCase = false
         }
     }
 
@@ -105,11 +127,23 @@ struct Block: Identifiable, Equatable, Sendable {
             .filter { !$0.isEmpty }
     }
 
+    /// 「尋找檔案」會對找到的檔案執行動作
+    var findChangesFiles: Bool { kind == .findFiles && findAction != .list }
+
+    /// 會改動檔案，畫面上要顯示標籤
+    var changesFiles: Bool { kind.writesFile || findChangesFiles }
+
+    /// 會刪除檔案
+    var deletesFiles: Bool { kind == .remove || (kind == .findFiles && findAction == .remove) }
+
+    /// 執行時會對每個檔案詢問 y 或 n（find -ok）
+    var asksEachFile: Bool { findChangesFiles && askEach }
+
     /// 這種拼塊的路徑可以用萬用字元
     var usesWildcards: Bool {
         switch kind {
         case .readFile where readMode == .redirect: return false
-        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump: return true
+        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump, .findFiles, .compress, .decompress: return true
         default: return false
         }
     }

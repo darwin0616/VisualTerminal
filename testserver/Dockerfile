@@ -32,6 +32,13 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/docker \
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY files/wolf.jpg /srv/www/files/studentfiles/wolf.jpg
 COPY files/LinuxFun.pdf /srv/www/files/books/LinuxFun.pdf
+# 第 20 章：bzip2、cal（ncal）、locate（plocate）。放在獨立的一層，前面的層（包含 SSH 主機金鑰）可以沿用快取
+# updatedb 預設略過 overlay 檔案系統，容器的根目錄就是 overlay，所以要拿掉；先建立一次系統索引
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bzip2 ncal plocate \
+ && rm -rf /var/lib/apt/lists/* \
+ && sed -i 's/ overlay\(fs\)\{0,1\}\b//g' /etc/updatedb.conf \
+ && updatedb
 EXPOSE 22
 # 下載用的網站只聽 127.0.0.1（容器內），sshd 在前景
 # 第 11 章：對應進來的 block 裝置只給 root 讀（tester 只需要用 ls -l 看到它是 b）；

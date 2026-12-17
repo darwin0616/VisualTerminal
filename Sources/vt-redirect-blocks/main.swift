@@ -105,7 +105,7 @@ func kinds(_ m: [Block]) -> [BlockKind] { m.map(\.kind) }
     check(new.map(\.category) == [.output, .shell] && new.map(\.title) == ["錯誤訊息", "保護檔案"] && new.allSatisfy { !$0.isSource && !$0.isWrite && !$0.isSink && !$0.isConnector && !$0.acceptsErrorOutput }, "分類、性質、名稱")
     check(BlockKind.overwriteGuard.isAlone && BlockKind.overwriteGuard.isSession && !BlockKind.errorOutput.isAlone && !BlockKind.errorOutput.isSession, "保護檔案只能單獨使用")
     check(k.allSatisfy { !$0.summary.isEmpty && NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil) != nil }, "每種都有說明，圖示都存在")
-    check(ErrorMode.allCases.map(\.title) == ["丟掉（2> /dev/null）", "存到檔案（2>）", "併入輸出（2>&1）"] && ReadMode.allCases.last == .redirect, "選項")
+    check(ErrorMode.allCases.map(\.title) == ["丟掉（2> /dev/null）", "存到檔案（2>）", "併入輸出（2>&1）"] && ReadMode.allCases.prefix(8).last == .redirect, "選項")
 
     try await workspace(conn)
     await conn.close()

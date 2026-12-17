@@ -651,6 +651,155 @@ extension BlockCard {
             Text("較新的 Linux 可能只有 ip；macOS 只有 ifconfig。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .findFiles:
+            findControls
+        case .locateFiles:
+            TextField("檔名或路徑的一部分，例如 hosts", text: binding(\.text))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("locateField")
+            Toggle("不分大小寫（-i）", isOn: binding(\.ignoreCase))
+            TextField("索引檔（留空是系統索引）", text: binding(\.indexFile))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("indexFileField")
+            Text("locate 查的是索引，不是磁碟，所以找不到剛建立的檔案，要先「建立索引」。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .updateIndex:
+            TextField("索引檔，例如 ~/my.db（留空是系統索引，需要 root）", text: binding(\.indexFile))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("indexFileField")
+            if !block.indexFile.trimmingCharacters(in: .whitespaces).isEmpty {
+                TextField("要收錄的目錄（留空是家目錄）", text: binding(\.source))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("indexRootField")
+                Text("索引檔如果已經存在會被覆蓋。「快速尋找」要填同一個索引檔。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        case .compress, .decompress:
+            Picker("格式", selection: binding(\.compressTool)) {
+                ForEach(CompressTool.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            pathList(block.kind == .compress ? "要壓縮的檔案，例如 text.txt" : "壓縮檔，例如 text.txt.gz", addTitle: "加入檔案")
+            Toggle("保留原本的檔案（-k）", isOn: binding(\.keepOriginal))
+            if !block.keepOriginal {
+                Text(block.kind == .compress ? "壓縮後，原本的檔案會換成 .gz 或 .bz2。" : "解壓縮後，壓縮檔會換成原本的檔案。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        case .showDate:
+            Picker("顯示", selection: binding(\.dateMode)) {
+                ForEach(DateMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            if block.dateMode == .custom {
+                TextField("格式，例如 %A %d-%m-%Y", text: binding(\.text))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("dateFormatField")
+                Text("%Y 年、%m 月、%d 日、%H 時、%M 分、%S 秒、%A 星期")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if block.dateMode == .convert {
+                TextField("從 1970 年開始的秒數", text: binding(\.unixSeconds))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("unixSecondsField")
+                Text("macOS 的 date 沒有 -d 選項。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Text("這是伺服器的時間，時區可能和這台 Mac 不同。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .calendar:
+            Picker("範圍", selection: binding(\.calendarMode)) {
+                ForEach(CalendarMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            if block.calendarMode == .month {
+                Stepper("月：\(block.calendarMonth)", value: binding(\.calendarMonth), in: 1...12)
+            }
+            if block.calendarMode != .current {
+                HStack {
+                    Text("年")
+                    TextField("年", value: binding(\.calendarYear), format: .number.grouping(.never))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 80)
+                        .accessibilityIdentifier("calendarYearField")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var findControls: some View {
+        pathList("從哪裡開始找，例如 ~、/etc（留空是目前位置）", addTitle: "加入位置")
+        TextField("名稱，例如 *.conf（留空是全部）", text: binding(\.text))
+            .textFieldStyle(.roundedBorder)
+            .accessibilityIdentifier("findNameField")
+        Toggle("不分大小寫（-iname）", isOn: binding(\.ignoreCase))
+        Toggle("名稱不加引號，讓 shell 先展開", isOn: binding(\.expandPattern))
+        if block.expandPattern {
+            Text("目前位置有符合的檔案時，shell 會先換成那些檔名，結果會不同，甚至語法錯誤。一般不要打開。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        Picker("類型", selection: binding(\.findType)) {
+            ForEach(FindType.allCases, id: \.self) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        Picker("修改時間", selection: binding(\.findTimeMode)) {
+            ForEach(FindTimeMode.allCases, id: \.self) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        if block.findTimeMode == .dates {
+            Toggle("晚於", isOn: binding(\.useStart))
+            if block.useStart {
+                DatePicker("晚於", selection: binding(\.startTime), displayedComponents: [.date, .hourAndMinute])
+            }
+            Toggle("不晚於", isOn: binding(\.useEnd))
+            if block.useEnd {
+                DatePicker("不晚於", selection: binding(\.endTime), displayedComponents: [.date, .hourAndMinute])
+            }
+        }
+        if block.findTimeMode == .files {
+            TextField("比這個檔案新（-newer）", text: binding(\.newerFile))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("newerFileField")
+            TextField("不比這個檔案新（! -newer）", text: binding(\.olderFile))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("olderFileField")
+        }
+        Picker("對每個檔案", selection: binding(\.findAction)) {
+            ForEach(FindAction.allCases, id: \.self) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        if block.findAction == .copy || block.findAction == .move {
+            TextField(block.findAction == .copy ? "複製到哪個目錄，例如 ~/backup" : "移到哪個目錄，或新檔名，例如 {}l", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("findTargetField")
+            Text("{} 代表找到的檔案（包含路徑），例如 {}l 會把 one.htm 改名成 one.html。沒有 {} 時當成目錄，目錄要先存在。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        if block.findAction != .list {
+            Toggle("逐一詢問（-ok）：執行時在輸出紀錄下方回答 y 或 n", isOn: binding(\.askEach))
+            Text("執行前會先列出找到的檔案。目錄要用「類型」排除，cp 與 rm 不能處理目錄。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }

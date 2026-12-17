@@ -32,7 +32,7 @@ private func splitErrorOutput(_ blocks: [Block]) -> (main: [Block], suffixes: [S
     var suffixes: [String] = []
     for (i, block) in blocks.enumerated() {
         if block.kind == .errorOutput {
-            guard i > 0, blocks[i - 1].kind.acceptsErrorOutput, let text = block.command else { return nil }
+            guard i > 0, blocks[i - 1].kind.acceptsErrorOutput, !blocks[i - 1].asksEachFile, let text = block.command else { return nil }
             suffixes[suffixes.count - 1] = " " + text
         } else {
             main.append(block)
@@ -210,7 +210,7 @@ func pipelineCommand(_ blocks: [Block]) -> String? {
 }
 
 func pipelineIsDestructive(_ blocks: [Block]) -> Bool {
-    blocks.contains { $0.kind == .remove }
+    blocks.contains { $0.deletesFiles }
 }
 
 func pipelineNormalized(_ blocks: [Block]) -> [Block] {
@@ -235,6 +235,7 @@ func pipelineIsWrite(_ blocks: [Block]) -> Bool {
         if let last = segment.blocks.last, last.kind.isSink { return true }
         if segment.blocks.contains(where: { $0.kind == .errorOutput && $0.errorMode == .file }) { return true }
         if segment.blocks.contains(where: { $0.kind == .tee }) { return true }
+        if segment.blocks.contains(where: { $0.findChangesFiles }) { return true }
     }
     return false
 }
@@ -248,7 +249,7 @@ func pipelineIsTerminal(_ blocks: [Block]) -> Bool {
 /// 刪除（rm -i，或 rm 的別名是 rm -i）、執行別名（別名的內容可能會詢問）
 func pipelineAcceptsInput(_ blocks: [Block]) -> Bool {
     if pipelineRunsInBackground(blocks) { return false }
-    return blocks.contains { $0.kind == .remove || $0.kind == .childShell || ($0.kind == .alias && $0.aliasMode == .run) }
+    return blocks.contains { $0.kind == .remove || $0.kind == .childShell || ($0.kind == .alias && $0.aliasMode == .run) || $0.asksEachFile }
 }
 
 /// 這一行會設定、匯出或移除的變數名稱（去掉前後空白；不合法的名稱不列入），執行後由工作階段記住它們的值
@@ -282,13 +283,20 @@ func pipelineDisplay(_ blocks: [Block]) -> String? {
 
 /// 這一行有沒有「會改動檔案，而且路徑用萬用字元」的拼塊
 func pipelineNeedsMatches(_ blocks: [Block]) -> Bool {
-    blocks.contains { $0.kind.isWrite && $0.expandWildcards && $0.hasWildcardPath }
+    blocks.contains { $0.findChangesFiles || ($0.kind.isWrite && $0.expandWildcards && $0.hasWildcardPath) }
 }
 
 /// 確認之前要列出的路徑；一行有多個指令時是 nil（前面的指令可能會切換目錄或改動檔案，先列出的結果不準）
 func pipelineMatchPaths(_ blocks: [Block]) -> [String]? {
     guard pipelineNeedsMatches(blocks), !pipelineIsLine(blocks) else { return nil }
+    if blocks.first?.findChangesFiles == true { return nil }
     return blocks.first?.cleanedPaths
+}
+
+/// 「尋找檔案」要改動檔案時，確認之前先列出檔案的指令；一行有多個指令時是 nil
+func pipelineFindListCommand(_ blocks: [Block]) -> String? {
+    guard !pipelineIsLine(blocks) else { return nil }
+    return blocks.first?.findListCommand
 }
 
 func matchedFilesSummary(_ files: [String]) -> String {
