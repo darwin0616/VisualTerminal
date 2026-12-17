@@ -122,11 +122,12 @@ extension Block {
         case .text:
             let trimmed = text.trimmingCharacters(in: .newlines)
             guard !trimmed.isEmpty else { return nil }
-            if !trimmed.contains("\n") {
+            if expandVariables || !trimmed.contains("\n") {
                 var cmd = useBinEcho ? "/bin/echo" : "echo"
                 if noNewline { cmd += " -n" }
                 if interpretEscapes { cmd += " -e" }
-                return cmd + " " + ShellQuote.quote(trimmed)
+                let quoted = expandVariables ? ShellQuote.expanding(trimmed) : ShellQuote.quote(trimmed)
+                return cmd + " " + quoted
             }
             return "cat " + ShellQuote.heredoc(trimmed).redirect
         case .saveToFile:
@@ -268,6 +269,26 @@ extension Block {
             return "sleep " + String(seconds)
         case .thenAlways, .thenSuccess, .thenFailure, .background:
             return nil
+        case .variable:
+            let name = variableName.trimmingCharacters(in: .whitespaces)
+            guard ShellSession.isValidVariableName(name) else { return nil }
+            switch variableMode {
+            case .set:
+                guard !variableValue.contains("\n") else { return nil }
+                let value = expandVariables ? ShellQuote.expanding(variableValue) : ShellQuote.quote(variableValue)
+                return (exportVariable ? "export " : "") + name + "=" + value
+            case .export:
+                return "export " + name
+            case .unset:
+                return "unset " + name
+            }
+        case .listVariables:
+            switch variableScope {
+            case .all: return "set"
+            case .exported: return "env"
+            }
+        case .childShell:
+            return "bash"
         }
     }
 }

@@ -51,6 +51,12 @@ struct Block: Identifiable, Equatable, Sendable {
     var aliasValue = ""
     var traceOn = true                 // 顯示展開：true 是 set -x、false 是 set +x
     var seconds = 5                    // 等待（sleep）的秒數
+    var expandVariables = false        // 輸入文字、變數的值：代入變數（雙引號，$NAME 換成值）
+    var variableMode: VariableMode = .set
+    var variableName = ""
+    var variableValue = ""
+    var exportVariable = false         // 設定變數時同時匯出（export x=…）
+    var variableScope: VariableScope = .all
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -70,7 +76,7 @@ struct Block: Identifiable, Equatable, Sendable {
     }
 
     var heredocTrailer: String? {
-        guard kind == .text else { return nil }
+        guard kind == .text, !expandVariables else { return nil }
         let trimmed = text.trimmingCharacters(in: .newlines)
         guard !trimmed.isEmpty, trimmed.contains("\n") else { return nil }
         return ShellQuote.heredoc(trimmed).trailer

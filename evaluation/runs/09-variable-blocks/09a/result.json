@@ -1,0 +1,21 @@
+{
+  "step": "steps/09a-variable-kinds.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "BlockKind.swift",
+        "BlockOptions.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 419.1,
+      "eval_count": 5130,
+      "prompt_eval_count": 6200,
+      "done_reason": "stop"
+    }
+  ]
+}

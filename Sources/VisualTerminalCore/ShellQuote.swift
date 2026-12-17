@@ -83,3 +83,29 @@ extension ShellQuote {
         return name + "=" + quote(p)
     }
 }
+
+extension ShellQuote {
+    /// 雙引號包起來，只讓變數（`$NAME`、`${NAME}`）由 shell 代入（第 14 章 `echo "Hello $USER"`）。
+    /// 其他都照原樣：`$(…)`、反引號、`\\`、`"`、`$5`、`${x:-…}` 會加反斜線，不會執行指令。
+    public static func expanding(_ s: String) -> String {
+        let u = Array(s.unicodeScalars)
+        func isStart(_ c: Unicode.Scalar) -> Bool { c.isASCII && (c.properties.isAlphabetic || c == "_") }
+        func isName(_ c: Unicode.Scalar) -> Bool { isStart(c) || ("0"..."9").contains(c) }
+        var out = String.UnicodeScalarView()
+        for (i, c) in u.enumerated() {
+            switch c {
+            case "\\", "\"", "`": out.append("\\")
+            case "$":
+                let next = i + 1 < u.count ? u[i + 1] : " "
+                var variable = isStart(next)
+                if next == "{", i + 2 < u.count, isStart(u[i + 2]), let end = u[(i + 2)...].firstIndex(where: { !isName($0) }) {
+                    variable = u[end] == "}"
+                }
+                if !variable { out.append("\\") }
+            default: break
+            }
+            out.append(c)
+        }
+        return "\"" + String(out) + "\""
+    }
+}

@@ -12,6 +12,7 @@ struct LogEntry: Identifiable {
     var stopped = false
     var running = true
     var background = false
+    var prompt: String?      // 設定過 PS1 時的提示字元；nil 時顯示「目錄 $」
 
     init(command: String) {
         self.id = UUID()
@@ -44,6 +45,7 @@ final class WorkspaceModel {
     var cwdDisplay: String = "~"
     var aliases: [ShellAlias] = []
     var trace = false
+    var variables: [ShellVariable] = []
     var acceptsInput = false
     private var inputContinuation: AsyncStream<String>.Continuation?
 
@@ -103,7 +105,7 @@ final class WorkspaceModel {
         if kind == .background {
             if blocks.isEmpty { return }
             if blocks.last?.kind.isConnector == true || blocks.last?.kind == .background { return }
-            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .directoryStack || $0.kind == .alias }) { return }
+            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .directoryStack || $0.kind == .alias || $0.kind == .variable || $0.kind == .childShell }) { return }
             blocks.append(block)
             return
         }
@@ -115,7 +117,7 @@ final class WorkspaceModel {
         if !before.isEmpty && (kind.isTerminal || kind == .traceExpansion || kind == .directoryStack) {
             return
         }
-        if kind.isTerminal || kind == .traceExpansion || kind == .directoryStack || kind == .alias {
+        if kind.isTerminal || kind == .traceExpansion || kind == .directoryStack || kind == .alias || kind == .variable || kind == .childShell {
             let newAfter: [Block] = []
             blocks = before + adding(block, to: Array(blocks[range])) + newAfter
             return
@@ -221,6 +223,7 @@ final class WorkspaceModel {
             let entry = LogEntry(command: display, directory: cwdDisplay)
             log.append(entry)
             let entryID = entry.id
+            loadPrompt(for: entryID)
             isRunning = true
             runTask = Task { [weak self] in
                 guard let self else { return }
@@ -251,7 +254,7 @@ final class WorkspaceModel {
         if pipelineRunsInBackground(blocks) {
             executeInBackground(runCommand, display: display)
         } else {
-            executeShellCommand(runCommand, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks), line: pipelineIsLine(blocks), input: pipelineAcceptsInput(blocks))
+            executeShellCommand(runCommand, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks), line: pipelineIsLine(blocks), input: pipelineAcceptsInput(blocks), variables: pipelineVariableNames(blocks))
         }
     }
 
@@ -345,22 +348,23 @@ final class WorkspaceModel {
         finish(entryID)
     }
 
-    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false, line: Bool = false, input: Bool = false) {
+    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false, line: Bool = false, input: Bool = false, variables names: [String] = []) {
         guard let shell else { return }
         let entry = LogEntry(command: cmd, directory: directory)
         log.append(entry)
         let entryID = entry.id
+        loadPrompt(for: entryID)
         isRunning = true
 
         let events: AsyncThrowingStream<SSHOutput, Error>
-        if line {
+        if line || !names.isEmpty {
             if input {
                 let (stream, continuation) = AsyncStream.makeStream(of: String.self)
                 inputContinuation = continuation
                 acceptsInput = true
-                events = shell.runLine(cmd, input: stream)
+                events = shell.runLine(cmd, input: stream, variables: names)
             } else {
-                events = shell.runLine(cmd)
+                events = shell.runLine(cmd, variables: names)
             }
         } else if terminal {
             events = shell.runInTerminal(cmd)
@@ -378,6 +382,7 @@ final class WorkspaceModel {
             await self.consume(events, entryID: entryID)
             if !Task.isCancelled, let shell = self.shell {
                 self.cwdDisplay = shell.displayCwd
+                self.variables = shell.variables
             }
             self.finish(entryID)
         }
@@ -390,6 +395,7 @@ final class WorkspaceModel {
         entry.background = true
         log.append(entry)
         let entryID = entry.id
+        loadPrompt(for: entryID)
 
         let events = shell.run(cmd)
         backgroundTasks[entryID] = Task { [weak self] in
@@ -424,6 +430,16 @@ final class WorkspaceModel {
         guard let idx = log.firstIndex(where: { $0.id == id }) else { return }
         log[idx].output = text
         log[idx].exitCode = exitCode
+    }
+
+    /// 設定過 PS1 時，取得這一筆紀錄的提示字元。要在執行指令之前呼叫（用執行前的位置）
+    private func loadPrompt(for id: UUID) {
+        guard let request = shell?.promptRequest() else { return }
+        Task { [weak self] in
+            guard let text = await request() else { return }
+            guard let self, let idx = self.log.firstIndex(where: { $0.id == id }) else { return }
+            self.log[idx].prompt = text
+        }
     }
 
     private func appendOutput(_ text: String, to id: UUID) {

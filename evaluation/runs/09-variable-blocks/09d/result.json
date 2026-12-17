@@ -1,0 +1,20 @@
+{
+  "step": "steps/09d-variable-model.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "WorkspaceModel.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 423.3,
+      "eval_count": 5842,
+      "prompt_eval_count": 6783,
+      "done_reason": "stop"
+    }
+  ]
+}

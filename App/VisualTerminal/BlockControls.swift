@@ -154,7 +154,8 @@ extension BlockCard {
             Text("一行會用 echo；多行會整段送給 cat（不需要按 Ctrl-D）。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            let multiLine = block.text.trimmingCharacters(in: .newlines).contains("\n")
+            Toggle("代入變數（$USER 換成它的值）", isOn: binding(\.expandVariables))
+            let multiLine = !block.expandVariables && block.text.trimmingCharacters(in: .newlines).contains("\n")
             Toggle("不換行（-n）", isOn: binding(\.noNewline))
                 .disabled(multiLine)
             Toggle("解讀 \\t（tab）與 \\n（換行）（-e）", isOn: binding(\.interpretEscapes))
@@ -363,6 +364,59 @@ extension BlockCard {
                 .foregroundStyle(.secondary)
         case .background:
             Text("不等這一行結束，可以馬上執行別的指令。輸出會留在紀錄裡，按那一筆的「停止」可以結束它。不能和「然後（;）」一起用。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .variable:
+            Picker("操作", selection: binding(\.variableMode)) {
+                ForEach(VariableMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            TextField("名稱，例如 answer", text: binding(\.variableName))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("variableNameField")
+            if block.variableMode == .set {
+                TextField("值，例如 42", text: binding(\.variableValue))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("variableValueField")
+                Toggle("代入變數（$LANG 換成它的值）", isOn: binding(\.expandVariables))
+                Toggle("同時匯出（export）：子 shell 與程式也看得到", isOn: binding(\.exportVariable))
+            }
+            switch block.variableMode {
+            case .set:
+                Text("設定後，這個分頁之後執行的指令都看得到（中斷連線後消失）。設定 PS1 會改變輸出紀錄的提示字元，例如 \\t \\u@\\h \\W$ 。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            case .export:
+                Text("讓已經設定的變數，在子 shell 與執行的程式裡也看得到。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            case .unset:
+                Text("移除之後，代入這個變數會得到空白。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if !model.variables.isEmpty {
+                Text("目前的變數")
+                    .font(.caption)
+                ForEach(model.variables, id: \.name) { variable in
+                    Text(variable.definition)
+                        .font(.system(.caption, design: .monospaced))
+                }
+            }
+        case .listVariables:
+            Picker("範圍", selection: binding(\.variableScope)) {
+                ForEach(VariableScope.allCases, id: \.self) { scope in
+                    Text(scope.title).tag(scope)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text("set 列出全部的變數；env 只列出已匯出的，也就是子 shell 與程式看得到的。後面可以接「搜尋」。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .childShell:
+            Text("執行後，在輸出紀錄下方的輸入欄打指令，例如 echo $var2，按 Return 送出；「結束輸入（Ctrl-D）」離開。沒有匯出的變數在子 shell 裡看不到。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

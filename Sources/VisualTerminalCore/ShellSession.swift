@@ -43,11 +43,23 @@ public struct ShellAlias: Sendable, Equatable {
     public var definition: String { "alias \(name)=" + ShellQuote.quote(value) }
 }
 
+/// 一個 shell 變數（第 14 章）：`name='value'`，匯出的是 `export name='value'`
+public struct ShellVariable: Sendable, Equatable {
+    public let name: String
+    public let value: String
+    public let exported: Bool
+    public init(name: String, value: String, exported: Bool = false) {
+        self.name = name; self.value = value; self.exported = exported
+    }
+    public var definition: String { (exported ? "export " : "") + name + "=" + ShellQuote.quote(value) }
+}
+
 /// 一個「終端機工作階段」：記住目前位置，讓 cd 的效果延續到之後的指令。
 ///
 /// SSH 的每個指令、本機的每次 `zsh -c` 都是全新的 shell，`cd` 執行完就失效。
 /// 所以由 app 記住目前位置，每次執行時在前面加上 `cd -- '目前位置' || exit 1;`。
 /// - `cd -`（上一個位置）與 pushd / popd 的目錄堆疊也由這裡維護。
+/// - 變數由 shell 設定，指令結束時回報結果（見 `runLine` 的 variables），由這裡記住。
 /// - alias 與 `set -x` 也一樣會失效，所以也由這裡記住，每次執行時補在指令前面（見 `prefixed`）。
 /// - 本身也是 CommandRunner：工作區用它執行指令，就會自動在目前位置執行。
 public final class ShellSession: CommandRunner, @unchecked Sendable {
@@ -63,6 +75,8 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     private var _stack: [String] = []   // pushd 推入的位置；最後一個是最上面
     private var _aliases: [ShellAlias] = []
     private var _trace = false
+    private var _variables: [ShellVariable] = []
+    private var _unset: [String] = []   // 使用者用 unset 移除的變數（登入時就有的，每次都要再移除）
 
     public var cwd: String { lock.withLock { _cwd } }
     public var previous: String? { lock.withLock { _previous } }
@@ -71,6 +85,8 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     public var displayName: String { runner.displayName }
     /// 目前的別名（依建立順序）
     public var aliases: [ShellAlias] { lock.withLock { _aliases } }
+    /// 這個工作階段設定過的變數（依建立順序）
+    public var variables: [ShellVariable] { lock.withLock { _variables } }
     /// `set -x`：執行前先顯示展開後的指令（印在 stderr，每行以 + 開頭）
     public var trace: Bool { lock.withLock { _trace } }
 
@@ -111,9 +127,12 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     /// 執行「一行多個指令」（用 ; && || 連接，第 13 章），而且 cd 的效果會留下來：整行交給 shell 執行，
     /// 結束時由 shell 回報最後的目錄，更新目前位置（例如 `cd /etc && ls` 之後在 /etc；`cd etc || cd /etc` 由 shell 決定走哪邊）。
     /// 回報的內容不會出現在輸出裡；中途停止時目前位置不變。
-    public func runLine(_ command: String, input: AsyncStream<String>? = nil) -> AsyncThrowingStream<SSHOutput, Error> {
+    ///
+    /// variables：這一行會設定、匯出或移除的變數名稱（第 14 章）。結束時由 shell 回報它們的值，之後的指令才看得到；
+    /// 值由 shell 決定（`MyLANG="$LANG"`、`false && x=1` 都照實際結果）。唯讀的變數（UID…）不會記住。
+    public func runLine(_ command: String, input: AsyncStream<String>? = nil, variables names: [String] = []) -> AsyncThrowingStream<SSHOutput, Error> {
         let nonce = String(UUID().uuidString.prefix(8))
-        let script = prefixedLine(command, nonce: nonce)
+        let script = prefixedLine(command, nonce: nonce, variables: names)
         let upstream = input.map { runner.run(script, input: $0) } ?? runner.run(script)
         return AsyncThrowingStream { continuation in
             let task = Task {
@@ -124,6 +143,7 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
                         let visible = filter.feed(text)
                         if let (now, before) = filter.directories {
                             self.lock.withLock { self._cwd = now; self._previous = before }
+                            self.remember(filter.variables)
                         }
                         if !visible.isEmpty { continuation.yield(.stdout(visible)) }
                     }
@@ -140,8 +160,14 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
 
     /// runLine 實際送出的指令：比 prefixed 多了上一個位置（`cd -` 才有效）與結束時的回報（trap … EXIT，不影響結束碼）。
     /// 回報寫在 { } 裡並把 fd 2、3 導到 /dev/null，set -x 的追蹤才不會顯示這一段。
-    func prefixedLine(_ command: String, nonce: String) -> String {
-        let report = "{ \\set +x; \\printf '\\036\(nonce)\\037%s\\037%s\\036' \"$PWD\" \"$OLDPWD\"; } 2>/dev/null 3>/dev/null"
+    func prefixedLine(_ command: String, nonce: String, variables names: [String] = []) -> String {
+        // 每個變數回報三項：名稱、狀態（v 一般、x 已匯出、u 不存在、o 其他：唯讀、陣列…）、值
+        let vars = names.filter(Self.isValidVariableName).map { n in
+            let item = { (state: String) in "\\printf '\\037%s\\037%s\\037%s' \(n) \(state) \"${\(n)-}\"" }
+            return "case \"$(\\typeset -p \(n) 2>/dev/null)\" in '') \(item("u"));; 'declare -- '*|'typeset \(n)='*|'typeset -g \(n)='*) \(item("v"));; "
+                + "'declare -x '*|'export \(n)='*|'typeset -x \(n)='*|'typeset -gx \(n)='*) \(item("x"));; *) \(item("o"));; esac; "
+        }.joined()
+        let report = "{ \\set +x; \\printf '\\036\(nonce)\\037%s\\037%s' \"$PWD\" \"$OLDPWD\"; \(vars)\\printf '\\036'; } 2>/dev/null 3>/dev/null"
         let trap = "trap " + ShellQuote.quote(report) + " EXIT"
         // 先到上一個位置再到目前位置，cd - 才知道要回哪裡（zsh 不看 OLDPWD 變數，不能直接設定）
         guard let previous else { return prefixed(command, setup: ["unset OLDPWD", trap]) }
@@ -163,11 +189,17 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     /// ```
     public func prefixed(_ command: String) -> String { prefixed(command, setup: []) }
 
-    private func prefixed(_ command: String, setup: [String]) -> String {
-        let (cwd, aliases, trace) = lock.withLock { (_cwd, _aliases, _trace) }
+    private func prefixed(_ command: String, setup: [String], tracing: Bool = true) -> String {
+        let (cwd, aliases, trace, variables, unset) = lock.withLock { (_cwd, _aliases, _trace && tracing, _variables, _unset) }
         let cd = "cd -- \(ShellQuote.quote(cwd)) || exit 1"
-        guard !aliases.isEmpty || trace || !setup.isEmpty else { return "\(cd); \(command)" }
+        guard !aliases.isEmpty || trace || !setup.isEmpty || !variables.isEmpty || !unset.isEmpty else { return "\(cd); \(command)" }
         var lines = [cd] + setup
+        if !variables.isEmpty || !unset.isEmpty {
+            // bash 把整段指令放在這個變數，執行 set 時會混進來（包括這些準備的行）
+            if shell == .bash { lines.append("unset BASH_EXECUTION_STRING") }
+            if !unset.isEmpty { lines.append("unset " + unset.joined(separator: " ")) }
+            lines += variables.map(\.definition)
+        }
         if !aliases.isEmpty {
             if shell == .bash { lines.append("shopt -s expand_aliases") }
             lines += aliases.map(\.definition)
@@ -180,6 +212,48 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
         }
         lines.append(shell == .zsh && !aliases.isEmpty ? "eval " + ShellQuote.quote(command) : command)
         return lines.joined(separator: "\n")
+    }
+
+    // MARK: 變數與提示字元
+
+    private func remember(_ reported: [DirectoryReport.Variable]) {
+        lock.withLock {
+            for v in reported {
+                switch v.state {
+                case "v", "x":
+                    let new = ShellVariable(name: v.name, value: v.value, exported: v.state == "x")
+                    _unset.removeAll { $0 == v.name }
+                    if let i = _variables.firstIndex(where: { $0.name == v.name }) { _variables[i] = new } else { _variables.append(new) }
+                case "u":
+                    _variables.removeAll { $0.name == v.name }
+                    if !_unset.contains(v.name) { _unset.append(v.name) }
+                default: break
+                }
+            }
+        }
+    }
+
+    /// 變數的名稱：英文字母或 _ 開頭，之後可以有數字
+    public static func isValidVariableName(_ name: String) -> Bool {
+        guard let first = name.unicodeScalars.first, !("0"..."9").contains(first) else { return false }
+        return name.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "_") }
+    }
+
+    /// 設定過 PS1 時：取得提示字元的函式（由 shell 自己展開 \t \u \h \W…）；沒設定過是 nil。
+    /// 目前位置與變數在呼叫這個方法時就決定，之後再執行也不會受下一個指令影響。
+    public func promptRequest() -> (@Sendable () async -> String?)? {
+        guard variables.contains(where: { $0.name == "PS1" }), shell != .other else { return nil }
+        let show = shell == .zsh ? "print -rn -- \"${(%)PS1}\"" : "printf %s \"${PS1@P}\""
+        let script = prefixed(show, setup: [], tracing: false)
+        return { [runner] in
+            guard let r = try? await runner.runCollecting(script), r.exitCode == 0 else { return nil }
+            return Self.plainPrompt(r.stdout)
+        }
+    }
+
+    /// 去掉提示字元裡的顏色與標題控制碼（`\[\033[01;32m\]`），只留文字
+    static func plainPrompt(_ s: String) -> String {
+        s.replacingOccurrences(of: "\u{1b}\\][^\u{07}]*\u{07}|\u{1b}\\[[0-9;?]*[A-Za-z]|[\u{01}\u{02}]", with: "", options: .regularExpression)
     }
 
     // MARK: 別名與 set -x

@@ -56,6 +56,15 @@ private struct LogEntryView: View {
 
     private var promptText: AttributedString {
         var result = AttributedString()
+        if let prompt = entry.prompt {
+            var p = AttributedString(prompt)
+            p.foregroundColor = .secondary
+            result.append(p)
+            var cmd = AttributedString(entry.command)
+            cmd.foregroundColor = .green
+            result.append(cmd)
+            return result
+        }
         if !entry.directory.isEmpty {
             var dir = AttributedString(entry.directory + " ")
             dir.foregroundColor = .secondary
@@ -110,7 +119,7 @@ private struct LogEntryView: View {
                     Text(">")
                         .font(.system(.callout, design: .monospaced))
                         .foregroundStyle(.green)
-                    TextField("輸入回答，例如 y，按 Return 送出", text: $answer)
+                    TextField("輸入回答或指令，按 Return 送出", text: $answer)
                         .textFieldStyle(.roundedBorder)
                         .font(.system(.callout, design: .monospaced))
                         .frame(maxWidth: 320)

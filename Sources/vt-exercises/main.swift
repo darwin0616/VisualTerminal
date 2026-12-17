@@ -1,5 +1,5 @@
 // 執行 linuxfun 練習題，驗證核心（之後也驗證拼塊）
-// 用法：vt-exercises 8|9|10|11|12|13 [host port user password] [--trust] [--markdown 檔案]
+// 用法：vt-exercises 8|9|10|11|12|13|14 [host port user password] [--trust] [--markdown 檔案]
 // 只對測試用的 Linux 伺服器執行：練習會在家目錄建立目錄（不會刪除既有檔案）
 import Foundation
 import VisualTerminalCore
@@ -15,7 +15,7 @@ var args = Array(CommandLine.arguments.dropFirst())
     let v = args[i + 1]; args.removeSubrange(i...i + 1); return v
 }
 let trust = flag("--trust"), markdown = option("--markdown")
-let chapters = [8: chapter08, 9: chapter09, 10: chapter10, 11: chapter11, 12: chapter12, 13: chapter13]
+let chapters = [8: chapter08, 9: chapter09, 10: chapter10, 11: chapter11, 12: chapter12, 13: chapter13, 14: chapter14]
 guard let n = args.first.flatMap(Int.init), let chapter = chapters[n] else {
     print("用法：vt-exercises <章> [host port user password] [--trust] [--markdown 檔案]；可用的章：\(chapters.keys.sorted())")
     exit(2)
@@ -57,8 +57,9 @@ if let markdown {
         // here document 有多行：每行各自用反引號包起來
         let ops = r.results.flatMap { "\($0.step)".split(separator: "\n").map { "`\($0)`".replacingOccurrences(of: "|", with: "\\|") } }.joined(separator: "<br>")
         let result = r.passed ? "✅" : "❌ " + r.failures.joined(separator: "；").replacingOccurrences(of: "|", with: "\\|")
-        let note = r.exercise.note.map { "<br><sub>\($0)</sub>" } ?? ""
-        md += "| \(r.exercise.label) | \(r.exercise.questionZh)\(note) | `\(r.exercise.bookSolution.replacingOccurrences(of: "|", with: "\\|"))` | \(ops) | \(result) |\n"
+        let note = r.exercise.note.map { "<br><sub>\($0.replacingOccurrences(of: "|", with: "\\|"))</sub>" } ?? ""
+        let book = r.exercise.bookSolution.split(separator: "\n").map { "`" + $0.replacingOccurrences(of: "|", with: "\\|") + "`" }.joined(separator: "<br>")
+        md += "| \(r.exercise.label) | \(r.exercise.questionZh)\(note) | \(book) | \(ops) | \(result) |\n"
     }
     try md.write(toFile: markdown, atomically: true, encoding: .utf8)
 }

@@ -25,6 +25,8 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
     case runWithInput(String, input: String)
     /// 一行多個指令（; && ||）：整行交給 shell，cd 的效果會留到下一個操作（第 13 章）
     case line(String)
+    /// 設定、匯出或移除變數（可以是一行多個指令）：names 的值會留到之後的操作（第 14 章）
+    case variables(String, names: [String])
     /// 在背景執行（指令後面的 &）：不等它結束，之後的操作照常進行；這一章結束時停止
     case background(String)
     /// 預期會失敗的操作（例如一般使用者 cd /root）：失敗或非 0 結束碼不算錯，由題目的檢查判斷
@@ -42,7 +44,7 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
             }
         case .pushd(let p): return "pushd " + ShellQuote.path(p)
         case .popd: return "popd"
-        case .run(let c), .line(let c): return c
+        case .run(let c), .line(let c), .variables(let c, _): return c
         case .background(let c): return c + " &"
         case .start(let c), .startTerminal(let c): return "［第二個終端機］" + c
         case .runWithSecondTTY(let c): return c.replacingOccurrences(of: "{tty}", with: "/dev/pts/N")
@@ -182,6 +184,8 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
             try await runCommand(c, into: &r)
         case .line(let c):
             try await collect(session.runLine(c), into: &r)
+        case .variables(let c, let names):
+            try await collect(session.runLine(c, variables: names), into: &r)
         case .background(let c):
             let stream = session.run(c)
             background.append(Task { do { for try await _ in stream {} } catch {} })

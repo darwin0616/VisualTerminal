@@ -38,6 +38,8 @@ let package = Package(
         .executableTarget(name: "vt-device-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .executableTarget(name: "vt-shell-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .executableTarget(name: "vt-line-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收第 14 章的變數、子 shell 拼塊與 PS1 提示字元（符號連結）
+        .executableTarget(name: "vt-variable-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

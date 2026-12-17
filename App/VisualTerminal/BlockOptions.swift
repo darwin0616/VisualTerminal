@@ -156,3 +156,30 @@ enum AliasMode: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+enum VariableMode: String, CaseIterable, Identifiable, Sendable {
+    case set, export, unset
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .set: return "設定"
+        case .export: return "匯出"
+        case .unset: return "移除"
+        }
+    }
+}
+
+enum VariableScope: String, CaseIterable, Identifiable, Sendable {
+    case all, exported
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return "全部（set）"
+        case .exported: return "已匯出（env）"
+        }
+    }
+}

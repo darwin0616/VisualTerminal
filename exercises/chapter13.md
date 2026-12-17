@@ -14,9 +14,8 @@
 | 2 | 那是什麼類型的檔案？<br><sub>「檔案類型」拼塊。setuid 的意思是執行時暫時有檔案擁有者（root）的權限，才能改密碼檔</sub> | `file /usr/bin/passwd` | `file /usr/bin/passwd` | ✅ |
 | 3 | 執行 pwd 兩次（用一行指令）。<br><sub>新的連接拼塊「然後（;）」：前一段結束後，不管成功或失敗都執行下一段</sub> | `pwd ; pwd` | `pwd ; pwd` | ✅ |
 | 4 | cd /etc 沒有錯誤時，才執行 ls。<br><sub>新的連接拼塊「成功才（&&）」。整行由 shell 執行，cd 的效果會留下來：之後的目前位置是 /etc</sub> | `cd /etc && ls` | `cd /etc && ls` | ✅ |
-| 5 | cd etc 失敗時，才執行 cd /etc。<br><sub>新的連接拼塊「失敗才（||）」。先回家目錄（上一題已經在 /etc），家目錄沒有 etc，所以會失敗再切到 /etc</sub> | `cd etc \|\| cd /etc` | `cd`<br>`cd etc \|\| cd /etc` | ✅ |
-| 6 | touch test42 成功時顯示 it worked，失敗時顯示 it failed。用一行指令，在家目錄和 /bin 各試一次。<br><sub>三種連接拼塊一起用。一般使用者不能寫 /bin，所以第二行顯示 Permission denied 和 it failed；整行的結束碼是最後一個 echo 的 0</sub> | `cd ; touch test42 && echo it worked \|\| echo it failed
-cd /bin; touch test42 && echo it worked \|\| echo it failed` | `cd ; touch test42 && echo 'it worked' \|\| echo 'it failed'`<br>`cd /bin ; touch test42 && echo 'it worked' \|\| echo 'it failed'` | ✅ |
+| 5 | cd etc 失敗時，才執行 cd /etc。<br><sub>新的連接拼塊「失敗才（\|\|）」。先回家目錄（上一題已經在 /etc），家目錄沒有 etc，所以會失敗再切到 /etc</sub> | `cd etc \|\| cd /etc` | `cd`<br>`cd etc \|\| cd /etc` | ✅ |
+| 6 | touch test42 成功時顯示 it worked，失敗時顯示 it failed。用一行指令，在家目錄和 /bin 各試一次。<br><sub>三種連接拼塊一起用。一般使用者不能寫 /bin，所以第二行顯示 Permission denied 和 it failed；整行的結束碼是最後一個 echo 的 0</sub> | `cd ; touch test42 && echo it worked \|\| echo it failed`<br>`cd /bin; touch test42 && echo it worked \|\| echo it failed` | `cd ; touch test42 && echo 'it worked' \|\| echo 'it failed'`<br>`cd /bin ; touch test42 && echo 'it worked' \|\| echo 'it failed'` | ✅ |
 | 7 | 執行 sleep 6，這個指令做了什麼？<br><sub>新拼塊「等待（sleep）」：沒有輸出，6 秒後才結束</sub> | `（說明：暫停 6 秒）` | `sleep 6` | ✅ |
 | 8 | 在背景執行 sleep 200（不等它結束）。<br><sub>新拼塊「背景執行（&）」。執行後馬上可以執行下一個指令（這裡用 pwd 確認）；背景的指令留在紀錄裡繼續跑，可以單獨停止</sub> | `sleep 200 &` | `sleep 200 &`<br>`pwd` | ✅ |
 | 9 | 寫一行指令執行 rm file55：刪除成功顯示 success，有問題顯示 failed。<br><sub>先建立 file55，同一行執行兩次：第一次成功，第二次檔案已經不在，顯示 failed</sub> | `rm file55 && echo success \|\| echo failed` | `cd`<br>`touch file55`<br>`rm file55 && echo success \|\| echo failed`<br>`rm file55 && echo success \|\| echo failed` | ✅ |

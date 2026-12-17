@@ -130,6 +130,7 @@ private func lineParts(_ blocks: [Block]) -> (head: String, trailer: String)? {
         for segment in segments {
             if segment.connector == .thenAlways { return nil }
             if segment.blocks.contains(where: { $0.kind.isTerminal }) { return nil }
+            if segment.blocks.contains(where: { $0.kind == .variable || $0.kind == .childShell }) { return nil }
         }
     }
     var heads: [String] = []
@@ -209,7 +210,19 @@ func pipelineIsTerminal(_ blocks: [Block]) -> Bool {
 /// 刪除（rm -i，或 rm 的別名是 rm -i）、執行別名（別名的內容可能會詢問）
 func pipelineAcceptsInput(_ blocks: [Block]) -> Bool {
     if pipelineRunsInBackground(blocks) { return false }
-    return blocks.contains { $0.kind == .remove || ($0.kind == .alias && $0.aliasMode == .run) }
+    return blocks.contains { $0.kind == .remove || $0.kind == .childShell || ($0.kind == .alias && $0.aliasMode == .run) }
+}
+
+/// 這一行會設定、匯出或移除的變數名稱（去掉前後空白；不合法的名稱不列入），執行後由工作階段記住它們的值
+func pipelineVariableNames(_ blocks: [Block]) -> [String] {
+    var names: [String] = []
+    for block in blocks where block.kind == .variable {
+        let name = block.variableName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if ShellSession.isValidVariableName(name) {
+            names.append(name)
+        }
+    }
+    return names
 }
 
 func pipelineAction(_ blocks: [Block]) -> DirectoryAction? {

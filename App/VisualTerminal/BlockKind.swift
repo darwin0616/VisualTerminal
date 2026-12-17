@@ -31,6 +31,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case copyBytes, byteDump, terminalDevice
     case splitArguments, commandType, alias, traceExpansion
     case thenAlways, thenSuccess, thenFailure, background, wait
+    case variable, listVariables, childShell
 
     var id: String { rawValue }
 
@@ -42,7 +43,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .fileType, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes, .byteDump: return .file
         case .currentDirectory, .listDirectory, .changeDirectory, .directoryStack, .makeDirectory, .removeDirectory: return .directory
         case .manual, .splitArguments, .commandType: return .help
-        case .alias, .traceExpansion: return .shell
+        case .alias, .traceExpansion, .variable, .listVariables, .childShell: return .shell
         case .terminalDevice: return .source
         case .thenAlways, .thenSuccess, .thenFailure, .background, .wait: return .control
         }
@@ -54,7 +55,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
              .currentDirectory, .listDirectory, .makeDirectory, .removeDirectory, .manual,
              .fileType, .download, .touchFile, .copy, .move, .remove, .rename,
              .copyBytes, .byteDump, .terminalDevice,
-             .splitArguments, .commandType, .alias:
+             .splitArguments, .commandType, .alias,
+             .variable, .listVariables, .childShell:
             return true
         case .wait: return true
         default: return false
@@ -84,9 +86,9 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         self == .terminalDevice
     }
 
-    /// 改變工作階段的設定（別名、set -x），只能單獨使用
+    /// 改變工作階段的設定（別名、set -x、變數）或啟動子 shell，一段裡只能單獨使用
     var isSession: Bool {
-        self == .alias || self == .traceExpansion
+        self == .alias || self == .traceExpansion || self == .variable || self == .childShell
     }
 
     /// 連接拼塊：把前後兩段指令寫在同一行
@@ -144,6 +146,9 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .thenFailure: return "失敗才（||）"
         case .background: return "背景執行（&）"
         case .wait: return "等待（sleep）"
+        case .variable: return "變數"
+        case .listVariables: return "變數清單"
+        case .childShell: return "子 shell（bash）"
         }
     }
 
@@ -187,6 +192,9 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .thenFailure: return "xmark.circle"
         case .background: return "moon"
         case .wait: return "hourglass"
+        case .variable: return "dollarsign.circle"
+        case .listVariables: return "list.bullet.rectangle"
+        case .childShell: return "macwindow.on.rectangle"
         }
     }
 
@@ -230,6 +238,9 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .thenFailure: return "前一段失敗（結束碼不是 0）才執行下一段"
         case .background: return "放在最後：不等這一行結束，可以馬上執行別的指令"
         case .wait: return "暫停指定的秒數"
+        case .variable: return "設定、匯出或移除 shell 變數（x=42、export、unset）"
+        case .listVariables: return "列出全部的變數（set）或已匯出的變數（env）"
+        case .childShell: return "啟動另一個 shell，在輸入欄打指令，看得到哪些變數"
         }
     }
 }
