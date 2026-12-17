@@ -101,7 +101,7 @@ struct BlockCard: View {
                 Image(systemName: block.kind.symbol)
                 Text(block.kind.title)
                     .font(.headline)
-                if block.kind.isWrite {
+                if block.kind.writesFile {
                     if block.kind == .remove {
                         Text("刪除")
                             .font(.caption2)

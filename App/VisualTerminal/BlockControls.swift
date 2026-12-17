@@ -73,20 +73,46 @@ extension BlockCard {
             Toggle("不分大小寫", isOn: binding(\.ignoreCase))
             Toggle("排除含有的行", isOn: binding(\.invert))
             Toggle("使用正規表示式", isOn: binding(\.useRegex))
+            Picker("顯示範圍", selection: binding(\.contextMode)) {
+                ForEach(ContextMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            if block.contextMode != .none {
+                Stepper("前後行數：\(block.contextLines)", value: binding(\.contextLines), in: 1...100)
+            }
         case .replace:
             TextField("找", text: binding(\.text))
                 .textFieldStyle(.roundedBorder)
             TextField("取代成", text: binding(\.replacement))
                 .textFieldStyle(.roundedBorder)
+            Toggle("每一行的每一個都換（g）", isOn: binding(\.replaceAll))
         case .head, .tail:
             Stepper("行數：\(block.count)", value: binding(\.count), in: 1...10000)
         case .sort:
             Toggle("由大到小", isOn: binding(\.reverse))
             Toggle("依數字大小", isOn: binding(\.numeric))
-        case .countLines, .unique:
-            Text(block.kind.summary)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Stepper(block.sortColumn == 0 ? "比較：整行" : "比較：從第 \(block.sortColumn) 欄開始（-k\(block.sortColumn)）", value: binding(\.sortColumn), in: 0...50)
+        case .countLines:
+            Picker("計算", selection: binding(\.countMode)) {
+                ForEach(CountMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+        case .unique:
+            Picker("方式", selection: binding(\.uniqueMode)) {
+                ForEach(UniqueMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            if block.uniqueMode != .sorted {
+                Text("uniq 只比較相鄰的行，通常前面要先接「排序」。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         case .currentDirectory:
             Text("顯示目前所在的完整路徑（pwd）")
                 .foregroundStyle(.secondary)
@@ -540,6 +566,89 @@ extension BlockCard {
             }
             .pickerStyle(.segmented)
             Text("目前：\(model.noclobber ? "開啟" : "關閉")。開啟後，「存到檔案」不會覆蓋已經存在的檔案；附加（>>）和強制覆蓋（>|）不受影響。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .cutColumns:
+            Picker("依據", selection: binding(\.cutByCharacter)) {
+                Text("分隔字元").tag(false)
+                Text("字元位置（-c）").tag(true)
+            }
+            .pickerStyle(.segmented)
+            HStack {
+                if !block.cutByCharacter {
+                    Text("分隔字元")
+                    TextField("Tab", text: binding(\.delimiter))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 60)
+                        .accessibilityIdentifier("delimiterField")
+                }
+                Text(block.cutByCharacter ? "第幾個字元" : "第幾欄")
+                TextField("例如 1,3 或 2-7", text: binding(\.columnList))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("columnListField")
+            }
+            if !block.cutByCharacter {
+                Text("分隔字元只能是一個字元，例如 : 或空白；留空是 Tab。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        case .translate:
+            Picker("動作", selection: binding(\.translateMode)) {
+                ForEach(TranslateMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            TextField("字元，例如 a-z", text: binding(\.text))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("translateFromField")
+            if block.translateMode == .replace {
+                TextField("換成，例如 A-Z", text: binding(\.replacement))
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("translateToField")
+            }
+            Text("逐字元處理，不是整個單字。a-z 是範圍，\\n 是換行，\\t 是 tab；空白也算一個字元。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .compareLines:
+            TextField("要比較的檔案，例如 DICT", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("compareFileField")
+            Picker("顯示", selection: binding(\.compareMode)) {
+                ForEach(CompareMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            Text("前面的結果和檔案都要先排序，結果才正確。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .tee:
+            TextField("檔案路徑，例如 temp.txt", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("teeFileField")
+            Picker("寫入方式", selection: binding(\.append)) {
+                Text("覆蓋").tag(false)
+                Text("附加到最後（-a）").tag(true)
+            }
+            .pickerStyle(.segmented)
+            if model.noclobber && !block.append {
+                Text("「保護檔案」對 tee 沒有作用：檔案已經存在時仍然會覆蓋。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        case .onlineUsers:
+            Text("只有用終端機登入的才會列出；這個 App 的一般指令不算登入，「終端機裝置」拼塊才算。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .networkInfo:
+            Picker("指令", selection: binding(\.networkTool)) {
+                ForEach(NetworkTool.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text("較新的 Linux 可能只有 ip；macOS 只有 ifconfig。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

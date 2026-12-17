@@ -62,11 +62,20 @@ extension Block {
             if ignoreCase { cmd += " -i" }
             if invert { cmd += " -v" }
             cmd += useRegex ? " -E" : " -F"
+            if contextMode != .none {
+                guard contextLines >= 1 else { return nil }
+                switch contextMode {
+                case .after: cmd += " -A\(contextLines)"
+                case .before: cmd += " -B\(contextLines)"
+                case .both: cmd += " -C\(contextLines)"
+                default: break
+                }
+            }
             cmd += " -- " + ShellQuote.quote(text)
             return cmd
         case .replace:
             guard !text.isEmpty else { return nil }
-            let pattern = "s/" + escapeFind(text) + "/" + escapeReplacement(replacement) + "/g"
+            let pattern = "s/" + escapeFind(text) + "/" + escapeReplacement(replacement) + (replaceAll ? "/g" : "/")
             return "sed " + ShellQuote.quote(pattern)
         case .head:
             guard count >= 1 else { return nil }
@@ -75,14 +84,24 @@ extension Block {
             guard count >= 1 else { return nil }
             return "tail -n \(count)"
         case .countLines:
-            return "wc -l"
+            switch countMode {
+            case .lines: return "wc -l"
+            case .words: return "wc -w"
+            case .bytes: return "wc -c"
+            case .all: return "wc"
+            }
         case .sort:
             var cmd = "sort"
             if reverse { cmd += " -r" }
             if numeric { cmd += " -n" }
+            if sortColumn >= 1 { cmd += " -k\(sortColumn)" }
             return cmd
         case .unique:
-            return "sort -u"
+            switch uniqueMode {
+            case .sorted: return "sort -u"
+            case .adjacent: return "uniq"
+            case .counted: return "uniq -c"
+            }
         case .currentDirectory:
             return "pwd"
         case .listDirectory:
@@ -324,6 +343,56 @@ extension Block {
                 let p = path.trimmingCharacters(in: .whitespaces)
                 guard !p.isEmpty else { return nil }
                 return (append ? "2>> " : "2> ") + ShellQuote.path(p)
+            }
+        case .cutColumns:
+            let list = columnList.trimmingCharacters(in: .whitespaces)
+            guard ShellQuote.isColumnList(list) else { return nil }
+            if cutByCharacter {
+                return "cut -c" + list
+            }
+            if delimiter.isEmpty {
+                return "cut -f" + list
+            }
+            if delimiter.count == 1 && delimiter.first!.isASCII && delimiter != "\n" {
+                return "cut -d" + ShellQuote.quote(delimiter) + " -f" + list
+            }
+            return nil
+        case .translate:
+            guard !text.isEmpty else { return nil }
+            let from = (text.hasPrefix("-") ? "-- " : "") + ShellQuote.quote(text)
+            switch translateMode {
+            case .replace:
+                guard !replacement.isEmpty else { return nil }
+                return "tr " + from + " " + ShellQuote.quote(replacement)
+            case .delete:
+                return "tr -d " + from
+            case .keep:
+                return "tr -cd " + from
+            case .squeeze:
+                return "tr -s " + from
+            }
+        case .compareLines:
+            let p = path.trimmingCharacters(in: .whitespaces)
+            guard !p.isEmpty else { return nil }
+            let options: String
+            switch compareMode {
+            case .all: options = ""
+            case .common: options = " -12"
+            case .onlyInput: options = " -23"
+            case .onlyFile: options = " -13"
+            }
+            let separator = p.hasPrefix("-") ? " -- - " : " - "
+            return "comm" + options + separator + ShellQuote.path(p)
+        case .tee:
+            let p = path.trimmingCharacters(in: .whitespaces)
+            guard !p.isEmpty else { return nil }
+            return "tee" + (append ? " -a" : "") + (p.hasPrefix("-") ? " --" : "") + " " + ShellQuote.path(p)
+        case .onlineUsers:
+            return "who"
+        case .networkInfo:
+            switch networkTool {
+            case .ifconfig: return "/sbin/ifconfig"
+            case .ip: return "ip addr"
             }
         }
     }

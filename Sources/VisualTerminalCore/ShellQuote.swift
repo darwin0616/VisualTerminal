@@ -129,3 +129,15 @@ extension ShellQuote {
         return "\"" + String(out) + "\""
     }
 }
+
+extension ShellQuote {
+    /// `cut -f`、`cut -c` 的欄位清單（第 19 章）：`1`、`1,3`、`2-7`、`3-`、`-2`，從 1 開始，不能有空白
+    public static func isColumnList(_ s: String) -> Bool {
+        !s.isEmpty && s.split(separator: ",", omittingEmptySubsequences: false).allSatisfy { part in
+            guard let m = part.wholeMatch(of: /([0-9]{0,6})(-?)([0-9]{0,6})/) else { return false }
+            let from = Int(m.output.1), to = Int(m.output.3)
+            if m.output.2.isEmpty { return (from ?? 0) >= 1 }
+            return (from != nil || to != nil) && (from ?? 1) >= 1 && (to ?? .max) >= (from ?? 1)
+        }
+    }
+}

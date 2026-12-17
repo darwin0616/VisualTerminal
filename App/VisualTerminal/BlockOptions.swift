@@ -217,3 +217,90 @@ enum ErrorMode: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+enum TranslateMode: String, CaseIterable, Identifiable, Sendable {
+    case replace, delete, keep, squeeze
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .replace: return "換成"
+        case .delete: return "刪除（-d）"
+        case .keep: return "只保留（-cd）"
+        case .squeeze: return "合併重複（-s）"
+        }
+    }
+}
+
+enum CompareMode: String, CaseIterable, Identifiable, Sendable {
+    case all, common, onlyInput, onlyFile
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return "全部（三欄）"
+        case .common: return "兩邊都有（-12）"
+        case .onlyInput: return "只在前面的結果（-23）"
+        case .onlyFile: return "只在檔案（-13）"
+        }
+    }
+}
+
+enum NetworkTool: String, CaseIterable, Identifiable, Sendable {
+    case ifconfig, ip
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .ifconfig: return "ifconfig"
+        case .ip: return "ip addr"
+        }
+    }
+}
+
+enum CountMode: String, CaseIterable, Identifiable, Sendable {
+    case lines, words, bytes, all
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .lines: return "行數（-l）"
+        case .words: return "字數（-w）"
+        case .bytes: return "位元組（-c）"
+        case .all: return "全部"
+        }
+    }
+}
+
+enum UniqueMode: String, CaseIterable, Identifiable, Sendable {
+    case sorted, adjacent, counted
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .sorted: return "排序並去除重複（sort -u）"
+        case .adjacent: return "去除相鄰的重複（uniq）"
+        case .counted: return "計算次數（uniq -c）"
+        }
+    }
+}
+
+enum ContextMode: String, CaseIterable, Identifiable, Sendable {
+    case none, after, before, both
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: return "只有符合的行"
+        case .after: return "加上後面（-A）"
+        case .before: return "加上前面（-B）"
+        case .both: return "前後都加（-C）"
+        }
+    }
+}

@@ -35,6 +35,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case embed, unboundCheck
     case historyList, historyRepeat
     case errorOutput, overwriteGuard
+    case cutColumns, translate, compareLines, tee, onlineUsers, networkInfo
 
     var id: String { rawValue }
 
@@ -51,6 +52,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .thenAlways, .thenSuccess, .thenFailure, .background, .wait, .embed: return .control
         case .errorOutput: return .output
         case .overwriteGuard: return .shell
+        case .cutColumns, .translate, .compareLines, .tee: return .filter
+        case .onlineUsers, .networkInfo: return .source
         }
     }
 
@@ -61,7 +64,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
              .fileType, .download, .touchFile, .copy, .move, .remove, .rename,
              .copyBytes, .byteDump, .terminalDevice,
              .splitArguments, .commandType, .alias,
-             .variable, .listVariables, .childShell:
+             .variable, .listVariables, .childShell,
+             .onlineUsers, .networkInfo:
             return true
         case .wait: return true
         default: return false
@@ -80,6 +84,11 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes: return true
         default: return false
         }
+    }
+
+    /// 會寫入檔案，畫面上要顯示「寫入」。tee 是過濾拼塊，所以不能放在 isWrite（isWrite 的拼塊只能單獨一段）
+    var writesFile: Bool {
+        isWrite || self == .tee
     }
 
     var isSink: Bool {
@@ -183,6 +192,12 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .historyRepeat: return "重複執行"
         case .errorOutput: return "錯誤訊息"
         case .overwriteGuard: return "保護檔案"
+        case .cutColumns: return "取出欄位（cut）"
+        case .translate: return "轉換字元（tr）"
+        case .compareLines: return "比較清單（comm）"
+        case .tee: return "同時存檔（tee）"
+        case .onlineUsers: return "登入的使用者（who）"
+        case .networkInfo: return "網路設定"
         }
     }
 
@@ -235,6 +250,12 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .historyRepeat: return "repeat"
         case .errorOutput: return "exclamationmark.bubble"
         case .overwriteGuard: return "lock.doc"
+        case .cutColumns: return "rectangle.split.3x1"
+        case .translate: return "character.textbox"
+        case .compareLines: return "arrow.left.arrow.right.square"
+        case .tee: return "arrow.triangle.branch"
+        case .onlineUsers: return "person.2"
+        case .networkInfo: return "network"
         }
     }
 
@@ -287,6 +308,12 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .historyRepeat: return "再執行一次舊的指令（!!、!編號、!開頭、搜尋）"
         case .errorOutput: return "前一個指令的錯誤訊息要丟掉、存檔或併入輸出（2>）"
         case .overwriteGuard: return "存檔時不覆蓋已經存在的檔案（set -o noclobber）"
+        case .cutColumns: return "每一行只留下指定的欄位或字元"
+        case .translate: return "把字元換成別的、刪除，或把連續重複的變成一個"
+        case .compareLines: return "和另一個檔案比較，找出相同或不同的行（兩邊都要先排序）"
+        case .tee: return "把中間的結果存到檔案，同時繼續往下傳"
+        case .onlineUsers: return "列出目前登入這台伺服器的使用者"
+        case .networkInfo: return "顯示網路介面與 IP 位址（ifconfig、ip）"
         }
     }
 }

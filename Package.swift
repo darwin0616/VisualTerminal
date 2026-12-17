@@ -48,6 +48,8 @@ let package = Package(
         .executableTarget(name: "vt-wildcard-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         // 驗收第 18 章的導向（符號連結）
         .executableTarget(name: "vt-redirect-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收第 19 章的過濾拼塊（符號連結）
+        .executableTarget(name: "vt-filter-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

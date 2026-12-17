@@ -27,6 +27,7 @@ struct PipelineEditorView: View {
                                 let next = model.blocks[index + 1]
                                 let hideArrow = block.kind.isConnector || block.kind == .background
                                     || next.kind.isConnector || next.kind == .background
+                                    || next.kind == .errorOutput
                                 if !hideArrow {
                                     Image(systemName: "arrow.down")
                                         .foregroundStyle(.secondary)

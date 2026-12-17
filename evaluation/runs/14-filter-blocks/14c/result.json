@@ -1,0 +1,23 @@
+{
+  "step": "steps/14c-filter-write.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "BlockCard.swift",
+        "BlockPaletteView.swift",
+        "Pipeline.swift",
+        "PipelineEditorView.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 534.5,
+      "eval_count": 7443,
+      "prompt_eval_count": 8578,
+      "done_reason": "stop"
+    }
+  ]
+}

@@ -30,6 +30,7 @@
 		BACF9939C1C269A446A5E469 /* WorkspaceTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13088A338A79AEFDC0DE74E8 /* WorkspaceTour.swift */; };
 		BEF396210F3D9BDDBB73025D /* SessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59C35AF0271BED4670F566F5 /* SessionModel.swift */; };
 		C1906D11C4DE37403E87050E /* Chapter16Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87DD1560FA3E9B1F87E600C3 /* Chapter16Tour.swift */; };
+		CB29F72BE5EFBA146FAF6A8C /* Chapter19Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEFF6E358A386278227554A0 /* Chapter19Tour.swift */; };
 		CE2F62AE548C12D64A93F87D /* PipelineEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E4FAE802D303437B184D5B /* PipelineEditorView.swift */; };
 		DBCA97B696279E4002FB8EDB /* Chapter11Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 593E8A50363F5B3606574BE7 /* Chapter11Tour.swift */; };
 		DE93B83150CE69E50690B89B /* Block.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF659E392C61D8A8027CF899 /* Block.swift */; };
@@ -89,6 +90,7 @@
 		E316FEAA5E6768FB6AEC7C43 /* Chapter8Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter8Tour.swift; sourceTree = "<group>"; };
 		F98F1DBB7F0E4827B877BC40 /* VisualTerminal */ = {isa = PBXFileReference; lastKnownFileType = folder; name = VisualTerminal; path = ..; sourceTree = SOURCE_ROOT; };
 		FA2E5971D1E8AD4BE68049CA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		FEFF6E358A386278227554A0 /* Chapter19Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter19Tour.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -116,6 +118,7 @@
 				87DD1560FA3E9B1F87E600C3 /* Chapter16Tour.swift */,
 				DE43F169E96EAC88B6F6B3D5 /* Chapter17Tour.swift */,
 				2F9225DEF4B110857A424844 /* Chapter18Tour.swift */,
+				FEFF6E358A386278227554A0 /* Chapter19Tour.swift */,
 				7B1107FCED105BA5E4C96C94 /* InputSource.swift */,
 				29B1EDBD8C83206CB4550594 /* LocalMacTour.swift */,
 				DAF7DF4E212C86790A52C7BD /* ScreenshotTour.swift */,
@@ -295,6 +298,7 @@
 				C1906D11C4DE37403E87050E /* Chapter16Tour.swift in Sources */,
 				9F6F5F71D4CBB2741B2A48E7 /* Chapter17Tour.swift in Sources */,
 				35DA4D660F8FB59CDD2B874B /* Chapter18Tour.swift in Sources */,
+				CB29F72BE5EFBA146FAF6A8C /* Chapter19Tour.swift in Sources */,
 				57DEDCAB110D34CC84C67734 /* Chapter8Tour.swift in Sources */,
 				0A2C514D9CF10A69ABA84496 /* Chapter9_10Tour.swift in Sources */,
 				31388E4651C306F51F53368B /* InputSource.swift in Sources */,

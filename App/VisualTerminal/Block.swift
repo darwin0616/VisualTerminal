@@ -68,6 +68,18 @@ struct Block: Identifiable, Equatable, Sendable {
     var includeErrors = false          // 存到檔案：錯誤訊息也存進去（2>&1）
     var forceOverwrite = false         // 存到檔案：強制覆蓋受保護的檔案（>|）
     var noclobberOn = true             // 保護檔案：true 是 set -o noclobber、false 是 set +o noclobber
+    var contextMode: ContextMode = .none   // 搜尋：一起顯示前後幾行
+    var contextLines = 1
+    var replaceAll = true              // 取代：true 換掉每一個，false 只換每一行的第一個
+    var countMode: CountMode = .lines
+    var sortColumn = 0                 // 排序：從第幾欄開始比較（-k），0 是整行
+    var uniqueMode: UniqueMode = .sorted
+    var cutByCharacter = false         // 取出欄位：true 依字元位置（-c），false 依分隔字元（-d -f）
+    var delimiter = ":"                // 分隔字元；空的是 Tab
+    var columnList = "1"               // 例如 1,3 或 2-7
+    var translateMode: TranslateMode = .replace   // 轉換字元：用原本的 text 與 replacement
+    var compareMode: CompareMode = .onlyInput     // 比較清單：檔案用原本的 path
+    var networkTool: NetworkTool = .ifconfig
 
     init(kind: BlockKind) {
         self.id = UUID()

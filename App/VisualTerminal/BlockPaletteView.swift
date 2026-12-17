@@ -33,7 +33,7 @@ struct BlockPaletteView: View {
                             HStack(spacing: 6) {
                                 Text(kind.title)
                                     .font(.callout.weight(.medium))
-                                if kind.isWrite {
+                                if kind.writesFile {
                                     if kind == .remove {
                                         Text("刪除")
                                             .font(.caption2)

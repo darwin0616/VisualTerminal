@@ -234,6 +234,7 @@ func pipelineIsWrite(_ blocks: [Block]) -> Bool {
         if first.kind.isWrite { return true }
         if let last = segment.blocks.last, last.kind.isSink { return true }
         if segment.blocks.contains(where: { $0.kind == .errorOutput && $0.errorMode == .file }) { return true }
+        if segment.blocks.contains(where: { $0.kind == .tee }) { return true }
     }
     return false
 }
