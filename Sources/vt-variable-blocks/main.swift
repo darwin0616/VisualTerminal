@@ -113,7 +113,7 @@ func kinds(_ m: [Block]) -> [BlockKind] { m.map(\.kind) }
     check(!pipelineIsWrite([set("x", "1")]) && !pipelineIsWrite([child]) && pipelineAction([set("x", "1")]) == nil, "變數不是寫入、不是目錄操作")
 
     print("\n== 4. 分類")
-    let k = BlockKind.allCases, new = Array(k.suffix(3))
+    let k = Array(BlockKind.allCases.prefix(41)), new = Array(k.suffix(3))
     check(k.count == 41 && new == [.variable, .listVariables, .childShell], "共 41 種，新的 3 種在最後（\(k.count)）")
     check(k.filter { $0.category == .shell } == [.alias, .traceExpansion] + new && BlockCategory.allCases.count == 8, "都在 Shell 設定")
     check(new.allSatisfy(\.isSource) && new.map(\.isSession) == [true, false, true], "性質：isSource、isSession")

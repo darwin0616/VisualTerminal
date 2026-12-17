@@ -25,7 +25,7 @@ func escapeReplacement(_ s: String) -> String {
     return result
 }
 
-private func segmentParts(_ blocks: [Block]) -> (head: String, trailer: String)? {
+private func segmentParts(_ blocks: [Block], embedding argument: String? = nil) -> (head: String, trailer: String)? {
     guard !blocks.isEmpty else { return nil }
     if blocks.contains(where: { $0.kind.isTerminal }) && blocks.count != 1 { return nil }
     if blocks.contains(where: { $0.kind.isSession }) && blocks.count != 1 { return nil }
@@ -54,8 +54,9 @@ private func segmentParts(_ blocks: [Block]) -> (head: String, trailer: String)?
         // already handled above
     }
     var commands: [String] = []
-    for block in body {
-        guard let cmd = block.command else { return nil }
+    for (index, block) in body.enumerated() {
+        let cmd = index == 0 ? block.command(embedding: argument) : block.command
+        guard let cmd else { return nil }
         commands.append(cmd)
     }
     if let sink {
@@ -65,7 +66,9 @@ private func segmentParts(_ blocks: [Block]) -> (head: String, trailer: String)?
     var result = commands.joined(separator: " | ")
     // 有 saveToFile 時，body 與 sink 之間是空白而非管線
     if let sink {
-        let bodyCmds = body.compactMap { $0.command }
+        let bodyCmds = body.enumerated().compactMap { index, block in
+            index == 0 ? block.command(embedding: argument) : block.command
+        }
         guard bodyCmds.count == body.count else { return nil }
         guard let sinkCmd = sink.command else { return nil }
         result = bodyCmds.joined(separator: " | ") + " " + sinkCmd
@@ -133,32 +136,43 @@ private func lineParts(_ blocks: [Block]) -> (head: String, trailer: String)? {
             if segment.blocks.contains(where: { $0.kind == .variable || $0.kind == .childShell }) { return nil }
         }
     }
-    var heads: [String] = []
-    var trailers: [String] = []
-    if segments.count == 1 {
-        guard let parts = segmentParts(segments[0].blocks) else { return nil }
-        heads = [parts.head]
-        trailers = [parts.trailer]
-    } else {
-        for segment in segments {
-            if segment.blocks.count == 1, segment.blocks[0].kind == .changeDirectory {
-                guard let cmd = segment.blocks[0].displayCommand else { return nil }
-                heads.append(cmd)
-                trailers.append("")
-                continue
+    // 【Claude 修正】10c 漏掉「只有一段時照原本處理」：單獨的終端機裝置要能執行，單獨的切換目錄不能加 &
+    if segments.count == 1 { return segmentParts(segments[0].blocks) }
+    var head = ""
+    var trailer = ""
+    for (i, segment) in segments.enumerated() {
+        if i >= 1 && segment.connector == .embed {
+            // 內嵌：左邊整段組好的指令放進 $( )，當成這一段第一塊的參數
+            if !trailer.isEmpty { return nil }
+            if segments[0..<i].contains(where: { $0.blocks.contains(where: { $0.kind == .childShell }) }) { return nil }
+            guard let parts = segmentParts(segment.blocks, embedding: "$(" + head + ")") else { return nil }
+            head = parts.head
+            trailer = parts.trailer
+            continue
+        }
+        if segment.blocks.count == 1, segment.blocks[0].kind == .changeDirectory {
+            guard let cmd = segment.blocks[0].displayCommand else { return nil }
+            if i == 0 {
+                head = cmd
+                trailer = ""
+            } else {
+                guard let symbol = segment.connector?.connectorSymbol else { return nil }
+                head += " " + symbol + " " + cmd
             }
-            if segment.blocks.contains(where: { $0.kind.isTerminal }) { return nil }
-            guard let parts = segmentParts(segment.blocks) else { return nil }
-            heads.append(parts.head)
-            trailers.append(parts.trailer)
+            continue
+        }
+        if segment.blocks.contains(where: { $0.kind.isTerminal }) { return nil }
+        guard let parts = segmentParts(segment.blocks) else { return nil }
+        if i == 0 {
+            head = parts.head
+            trailer = parts.trailer
+        } else {
+            guard let symbol = segment.connector?.connectorSymbol else { return nil }
+            head += " " + symbol + " " + parts.head
+            trailer += parts.trailer
         }
     }
-    var head = heads[0]
-    for i in 1..<segments.count {
-        guard let symbol = segments[i].connector?.connectorSymbol else { return nil }
-        head += " " + symbol + " " + heads[i]
-    }
-    return (head, trailers.joined())
+    return (head, trailer)
 }
 
 func pipelineRunCommand(_ blocks: [Block]) -> String? {
@@ -214,9 +228,14 @@ func pipelineAcceptsInput(_ blocks: [Block]) -> Bool {
 }
 
 /// 這一行會設定、匯出或移除的變數名稱（去掉前後空白；不合法的名稱不列入），執行後由工作階段記住它們的值
+/// 內嵌的子 shell 裡設定的變數不會留下來，所以只看最後一個「內嵌」之後的拼塊
 func pipelineVariableNames(_ blocks: [Block]) -> [String] {
+    var start = 0
+    for (i, block) in blocks.enumerated() where block.kind == .embed {
+        start = i + 1
+    }
     var names: [String] = []
-    for block in blocks where block.kind == .variable {
+    for block in blocks[start...] where block.kind == .variable {
         let name = block.variableName.trimmingCharacters(in: .whitespacesAndNewlines)
         if ShellSession.isValidVariableName(name) {
             names.append(name)

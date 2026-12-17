@@ -62,6 +62,7 @@ func step(from blocks: [Block]) -> ExerciseStep? {
         case .alias(let n, let v): return .alias(n, v)
         case .unalias(let n): return .unalias(n)
         case .trace(let on): return .trace(on)
+        case .nounset(let on): return .nounset(on)
         }
     }
     return pipelineCommand(blocks).map(ExerciseStep.run)

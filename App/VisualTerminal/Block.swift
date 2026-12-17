@@ -57,6 +57,7 @@ struct Block: Identifiable, Equatable, Sendable {
     var variableValue = ""
     var exportVariable = false         // 設定變數時同時匯出（export x=…）
     var variableScope: VariableScope = .all
+    var nounsetOn = true               // 檢查變數：true 是 set -u、false 是 set +u
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -118,6 +119,8 @@ struct Block: Identifiable, Equatable, Sendable {
             }
         case .traceExpansion:
             return .trace(traceOn)
+        case .unboundCheck:
+            return .nounset(nounsetOn)
         default:
             return nil
         }
@@ -151,6 +154,8 @@ struct Block: Identifiable, Equatable, Sendable {
             }
         case .traceExpansion:
             return traceOn ? "set -x" : "set +x"
+        case .unboundCheck:
+            return nounsetOn ? "set -u" : "set +u"
         default:
             return command
         }

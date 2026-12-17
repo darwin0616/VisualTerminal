@@ -1,0 +1,21 @@
+{
+  "step": "steps/10a-embed-kinds.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "BlockKind.swift",
+        "BlockOptions.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 451.8,
+      "eval_count": 5530,
+      "prompt_eval_count": 6557,
+      "done_reason": "stop"
+    }
+  ]
+}

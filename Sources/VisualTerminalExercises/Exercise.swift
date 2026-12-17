@@ -21,6 +21,8 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
     case unalias(String)
     /// set -x（true）／set +x（false）
     case trace(Bool)
+    /// set -u（true）／set +u（false）
+    case nounset(Bool)
     /// 執行時保持鍵盤輸入開啟，送出 input（例如回答 rm -i 的 "y\n"）後送 EOF
     case runWithInput(String, input: String)
     /// 一行多個指令（; && ||）：整行交給 shell，cd 的效果會留到下一個操作（第 13 章）
@@ -53,6 +55,7 @@ public indirect enum ExerciseStep: Sendable, CustomStringConvertible {
         case .alias(let n, let v): return ShellAlias(name: n, value: v).definition
         case .unalias(let n): return "unalias " + n
         case .trace(let on): return on ? "set -x" : "set +x"
+        case .nounset(let on): return on ? "set -u" : "set +u"
         case .runWithInput(let c, let input):
             return c + "［輸入 " + input.replacingOccurrences(of: "\n", with: "⏎") + "］"
         }
@@ -204,6 +207,8 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
             r.output = res.stdout + res.stderr; r.exitCode = res.exitCode
         case .trace(let on):
             session.setTrace(on)
+        case .nounset(let on):
+            session.setNounset(on)
         case .runWithInput(let c, let input):
             let (stream, keys) = AsyncStream.makeStream(of: String.self)
             keys.yield(input)

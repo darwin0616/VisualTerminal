@@ -45,6 +45,7 @@ final class WorkspaceModel {
     var cwdDisplay: String = "~"
     var aliases: [ShellAlias] = []
     var trace = false
+    var nounset = false
     var variables: [ShellVariable] = []
     var acceptsInput = false
     private var inputContinuation: AsyncStream<String>.Continuation?
@@ -93,7 +94,9 @@ final class WorkspaceModel {
         if kind.isConnector {
             if blocks.isEmpty { return }
             if blocks.last?.kind == .background { return }
-            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .directoryStack }) { return }
+            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .unboundCheck || $0.kind == .directoryStack }) { return }
+            // 【Claude 修正】10d 沒有限定「內嵌」，連 ; && || 也不能接在子 shell 後面
+            if kind == .embed, blocks.contains(where: { $0.kind == .childShell }) { return }
             if blocks.last?.kind.isConnector == true {
                 blocks[blocks.count - 1] = block
             } else {
@@ -105,7 +108,7 @@ final class WorkspaceModel {
         if kind == .background {
             if blocks.isEmpty { return }
             if blocks.last?.kind.isConnector == true || blocks.last?.kind == .background { return }
-            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .directoryStack || $0.kind == .alias || $0.kind == .variable || $0.kind == .childShell }) { return }
+            if blocks.contains(where: { $0.kind.isTerminal || $0.kind == .traceExpansion || $0.kind == .unboundCheck || $0.kind == .directoryStack || $0.kind == .alias || $0.kind == .variable || $0.kind == .childShell }) { return }
             blocks.append(block)
             return
         }
@@ -114,10 +117,18 @@ final class WorkspaceModel {
         let before = Array(blocks[..<range.lowerBound])
         let after = Array(blocks[range.upperBound...])
 
-        if !before.isEmpty && (kind.isTerminal || kind == .traceExpansion || kind == .directoryStack) {
+        if before.last?.kind == .embed {
+            if kind.acceptsEmbedded || kind.category == .filter || kind.isSink {
+                // 允許加入
+            } else {
+                return
+            }
+        }
+
+        if !before.isEmpty && (kind.isTerminal || kind == .traceExpansion || kind == .unboundCheck || kind == .directoryStack) {
             return
         }
-        if kind.isTerminal || kind == .traceExpansion || kind == .directoryStack || kind == .alias || kind == .variable || kind == .childShell {
+        if kind.isTerminal || kind == .traceExpansion || kind == .unboundCheck || kind == .directoryStack || kind == .alias || kind == .variable || kind == .childShell {
             let newAfter: [Block] = []
             blocks = before + adding(block, to: Array(blocks[range])) + newAfter
             return
@@ -338,6 +349,9 @@ final class WorkspaceModel {
             case .trace(let on):
                 shell.setTrace(on)
                 setOutput(on ? "之後的指令會先顯示展開後的結果（+ 開頭的行）\n" : "不再顯示展開的結果\n", exitCode: 0, to: entryID)
+            case .nounset(let on):
+                shell.setNounset(on)
+                setOutput(on ? "之後使用不存在的變數時會顯示錯誤（unbound variable）\n" : "不存在的變數會代入空白\n", exitCode: 0, to: entryID)
             }
         } catch {
             setOutput(error.localizedDescription + "\n", exitCode: 1, to: entryID)
@@ -345,6 +359,7 @@ final class WorkspaceModel {
         cwdDisplay = shell.displayCwd
         aliases = shell.aliases
         trace = shell.trace
+        nounset = shell.nounset
         finish(entryID)
     }
 

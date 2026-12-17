@@ -40,6 +40,8 @@ let package = Package(
         .executableTarget(name: "vt-line-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         // 驗收第 14 章的變數、子 shell 拼塊與 PS1 提示字元（符號連結）
         .executableTarget(name: "vt-variable-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收第 15 章的內嵌 $( ) 與檢查變數拼塊（符號連結）
+        .executableTarget(name: "vt-embed-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

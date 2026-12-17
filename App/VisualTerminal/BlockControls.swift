@@ -419,6 +419,19 @@ extension BlockCard {
             Text("執行後，在輸出紀錄下方的輸入欄打指令，例如 echo $var2，按 Return 送出；「結束輸入（Ctrl-D）」離開。沒有匯出的變數在子 shell 裡看不到。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .embed:
+            Text("左邊整段先在子 shell 執行，輸出當成右邊指令的參數，例如 ls -l $(which passwd)。右邊可以接「輸入文字」「列出目錄」「讀取檔案」「檔案類型」。子 shell 裡的切換目錄與變數不會影響外面。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .unboundCheck:
+            Picker("設定", selection: binding(\.nounsetOn)) {
+                Text("開啟（set -u）").tag(true)
+                Text("關閉（set +u）").tag(false)
+            }
+            .pickerStyle(.segmented)
+            Text("目前：\(model.nounset ? "開啟" : "關閉")。開啟後，使用不存在的變數時會顯示 unbound variable 並停止，不會代入空白。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }

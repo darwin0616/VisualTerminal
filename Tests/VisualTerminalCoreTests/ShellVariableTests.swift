@@ -76,6 +76,25 @@ import Testing
         #expect(ShellSession.plainPrompt("\u{01}\u{1b}[01;32m\u{02}me\u{01}\u{1b}[00m\u{02}$ ") == "me$ ")
     }
 
+    @Test(arguments: [("/bin/zsh", ShellKind.zsh), ("/bin/bash", .bash)])
+    func nounset(path: String, kind: ShellKind) async throws {
+        let s = ShellSession(runner: LocalShell(shellPath: path), home: "/usr", shell: kind)
+        s.setNounset(true)
+        var r = try await collect(s.run("echo \"$no_such_var\"; echo after"))
+        #expect(r.out == "" && r.err.contains("no_such_var") && r.code != 0, "\(r)")
+        // 回報（沒有 OLDPWD）不受 set -u 影響；失敗的整行不改變位置以外的狀態，結束碼保留
+        r = try await collect(s.runLine("cd /etc && x=1", variables: ["x", "y"]))
+        #expect(r.err == "" && r.code == 0 && s.cwd == "/etc" && s.variables.map(\.name) == ["x"], "\(r)")
+        r = try await collect(s.runLine("x=2 ; echo \"$no_such_var\" ; x=3", variables: ["x"]))
+        #expect(r.code != 0 && !r.out.contains("\u{1e}") && s.variables.first?.value != "3", "\(r)")
+        s.setTrace(true)
+        r = try await collect(s.runLine("echo hi"))
+        #expect(r.out.hasSuffix("hi\n") && !(r.out + r.err).contains("set +xu"), "\(r)")
+        s.setTrace(false); s.setNounset(false)
+        r = try await collect(s.run("echo \"[$no_such_var]\""))
+        #expect(r.out == "[]\n" && r.code == 0)
+    }
+
     @Test func names() {
         #expect(["a", "_x1", "MyVar", "PS1"].allSatisfy(ShellSession.isValidVariableName))
         #expect(["", "1a", "a-b", "a b", "a=1", "變數", "é", "a;b"].allSatisfy { !ShellSession.isValidVariableName($0) })

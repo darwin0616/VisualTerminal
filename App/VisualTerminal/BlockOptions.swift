@@ -111,6 +111,7 @@ enum DirectoryAction: Equatable, Sendable {
     case alias(String, String)   // 建立別名：名稱、內容
     case unalias(String)         // 移除別名
     case trace(Bool)             // true：set -x；false：set +x
+    case nounset(Bool)           // true：set -u；false：set +u
 }
 
 enum ByteFormat: String, CaseIterable, Identifiable, Sendable {

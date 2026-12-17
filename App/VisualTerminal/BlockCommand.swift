@@ -4,7 +4,12 @@ import Foundation
 import VisualTerminalCore
 
 extension Block {
-    var command: String? {
+    var command: String? { command(embedding: nil) }
+
+    /// argument 是內嵌的參數，例如 `$(which passwd)`：照原樣接在指令最後（不加引號）；nil 是沒有內嵌
+    func command(embedding argument: String?) -> String? {
+        if argument != nil, !kind.acceptsEmbedded { return nil }
+        let embedded = argument.map { " " + $0 } ?? ""
         switch kind {
         case .containerList:
             guard !columns.isEmpty else { return nil }
@@ -20,7 +25,7 @@ extension Block {
             return "docker logs --tail \(count) " + ShellQuote.quote(c) + " 2>&1"
         case .readFile:
             let cleaned = cleanedPaths
-            guard !cleaned.isEmpty else { return nil }
+            guard !cleaned.isEmpty || argument != nil else { return nil }
             var cmd: String
             switch readMode {
             case .all: cmd = "cat"
@@ -39,7 +44,7 @@ extension Block {
             if !cleaned.isEmpty {
                 cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
             }
-            return cmd
+            return cmd + embedded
         case .search:
             guard !text.isEmpty else { return nil }
             var cmd = "grep"
@@ -84,7 +89,7 @@ extension Block {
                 if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
                 cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
             }
-            return cmd
+            return cmd + embedded
         case .changeDirectory, .directoryStack:
             return nil
         case .makeDirectory:
@@ -121,14 +126,18 @@ extension Block {
             }
         case .text:
             let trimmed = text.trimmingCharacters(in: .newlines)
-            guard !trimmed.isEmpty else { return nil }
+            guard !trimmed.isEmpty || argument != nil else { return nil }
             if expandVariables || !trimmed.contains("\n") {
                 var cmd = useBinEcho ? "/bin/echo" : "echo"
                 if noNewline { cmd += " -n" }
                 if interpretEscapes { cmd += " -e" }
+                if trimmed.isEmpty {
+                    return cmd + embedded
+                }
                 let quoted = expandVariables ? ShellQuote.expanding(trimmed) : ShellQuote.quote(trimmed)
-                return cmd + " " + quoted
+                return cmd + " " + quoted + embedded
             }
+            if argument != nil { return nil }
             return "cat " + ShellQuote.heredoc(trimmed).redirect
         case .saveToFile:
             let p = path.trimmingCharacters(in: .whitespaces)
@@ -136,11 +145,13 @@ extension Block {
             return (append ? ">> " : "> ") + ShellQuote.path(p)
         case .fileType:
             let cleaned = cleanedPaths
-            guard !cleaned.isEmpty else { return nil }
+            guard !cleaned.isEmpty || argument != nil else { return nil }
             var cmd = "file"
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
-            return cmd
+            if !cleaned.isEmpty {
+                cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+            }
+            return cmd + embedded
         case .download:
             let u = url.trimmingCharacters(in: .whitespaces)
             guard u.hasPrefix("http://") || u.hasPrefix("https://") || u.hasPrefix("ftp://") else { return nil }
@@ -289,6 +300,8 @@ extension Block {
             }
         case .childShell:
             return "bash"
+        case .embed, .unboundCheck:
+            return nil
         }
     }
 }

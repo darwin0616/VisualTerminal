@@ -34,6 +34,7 @@
 		E1AB16A6BCDF1385A351C4BF /* ScreenshotTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAF7DF4E212C86790A52C7BD /* ScreenshotTour.swift */; };
 		E5E4E815D9D78FBE46841F48 /* BlockControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EDDDD533DA4E3833F950D55 /* BlockControls.swift */; };
 		E9CC0C31BE988F131246BD84 /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6B426753451256CA52432F0 /* ConnectView.swift */; };
+		EA082C9CE7D4863580AE482D /* Chapter15Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB8BE147869889CD4F373F0 /* Chapter15Tour.swift */; };
 		ECCF27477EE5D75331E987B8 /* WorkspaceTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 196A194390F1A929F3D7C7FE /* WorkspaceTabs.swift */; };
 		F16513CC5F2E2A574E0C7099 /* ConnectedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA028E74C3770793B6E8B9C /* ConnectedView.swift */; };
 /* End PBXBuildFile section */
@@ -67,6 +68,7 @@
 		71017B55232AE01FD0E4F9F4 /* Chapter14Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter14Tour.swift; sourceTree = "<group>"; };
 		7B1107FCED105BA5E4C96C94 /* InputSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputSource.swift; sourceTree = "<group>"; };
 		825FEA19D7AEDA6E088A0B48 /* VisualTerminal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VisualTerminal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8DB8BE147869889CD4F373F0 /* Chapter15Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter15Tour.swift; sourceTree = "<group>"; };
 		9E899A85FA0945AAB3F68C7B /* VisualTerminalUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisualTerminalUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A6E4FAE802D303437B184D5B /* PipelineEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PipelineEditorView.swift; sourceTree = "<group>"; };
 		AA424465DCF8732D2988AED5 /* BlockOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockOptions.swift; sourceTree = "<group>"; };
@@ -104,6 +106,7 @@
 				50B4004BFB9B80F5ED3FDD2F /* Chapter12Tour.swift */,
 				B3E779424899875149AB4DC5 /* Chapter13Tour.swift */,
 				71017B55232AE01FD0E4F9F4 /* Chapter14Tour.swift */,
+				8DB8BE147869889CD4F373F0 /* Chapter15Tour.swift */,
 				7B1107FCED105BA5E4C96C94 /* InputSource.swift */,
 				29B1EDBD8C83206CB4550594 /* LocalMacTour.swift */,
 				DAF7DF4E212C86790A52C7BD /* ScreenshotTour.swift */,
@@ -279,6 +282,7 @@
 				20A58149087F1C562329F0B6 /* Chapter12Tour.swift in Sources */,
 				48F584D54CF0AEE369CAB117 /* Chapter13Tour.swift in Sources */,
 				1D50D1C87008564A9EA72D14 /* Chapter14Tour.swift in Sources */,
+				EA082C9CE7D4863580AE482D /* Chapter15Tour.swift in Sources */,
 				57DEDCAB110D34CC84C67734 /* Chapter8Tour.swift in Sources */,
 				0A2C514D9CF10A69ABA84496 /* Chapter9_10Tour.swift in Sources */,
 				31388E4651C306F51F53368B /* InputSource.swift in Sources */,

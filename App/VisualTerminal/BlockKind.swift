@@ -32,6 +32,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case splitArguments, commandType, alias, traceExpansion
     case thenAlways, thenSuccess, thenFailure, background, wait
     case variable, listVariables, childShell
+    case embed, unboundCheck
 
     var id: String { rawValue }
 
@@ -43,9 +44,9 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .fileType, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes, .byteDump: return .file
         case .currentDirectory, .listDirectory, .changeDirectory, .directoryStack, .makeDirectory, .removeDirectory: return .directory
         case .manual, .splitArguments, .commandType: return .help
-        case .alias, .traceExpansion, .variable, .listVariables, .childShell: return .shell
+        case .alias, .traceExpansion, .variable, .listVariables, .childShell, .unboundCheck: return .shell
         case .terminalDevice: return .source
-        case .thenAlways, .thenSuccess, .thenFailure, .background, .wait: return .control
+        case .thenAlways, .thenSuccess, .thenFailure, .background, .wait, .embed: return .control
         }
     }
 
@@ -88,7 +89,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
 
     /// 改變工作階段的設定（別名、set -x、變數）或啟動子 shell，一段裡只能單獨使用
     var isSession: Bool {
-        self == .alias || self == .traceExpansion || self == .variable || self == .childShell
+        self == .alias || self == .traceExpansion || self == .variable || self == .childShell || self == .unboundCheck
     }
 
     /// 連接拼塊：把前後兩段指令寫在同一行
@@ -102,7 +103,16 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .thenAlways: return ";"
         case .thenSuccess: return "&&"
         case .thenFailure: return "||"
+        case .embed: return "$( )"
         default: return nil
+        }
+    }
+
+    /// 可以接在「內嵌 $( )」後面，把內嵌的結果當成參數
+    var acceptsEmbedded: Bool {
+        switch self {
+        case .text, .listDirectory, .readFile, .fileType: return true
+        default: return false
         }
     }
 
@@ -149,6 +159,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .variable: return "變數"
         case .listVariables: return "變數清單"
         case .childShell: return "子 shell（bash）"
+        case .embed: return "內嵌 $( )"
+        case .unboundCheck: return "檢查變數"
         }
     }
 
@@ -195,6 +207,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .variable: return "dollarsign.circle"
         case .listVariables: return "list.bullet.rectangle"
         case .childShell: return "macwindow.on.rectangle"
+        case .embed: return "curlybraces"
+        case .unboundCheck: return "exclamationmark.questionmark"
         }
     }
 
@@ -241,6 +255,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .variable: return "設定、匯出或移除 shell 變數（x=42、export、unset）"
         case .listVariables: return "列出全部的變數（set）或已匯出的變數（env）"
         case .childShell: return "啟動另一個 shell，在輸入欄打指令，看得到哪些變數"
+        case .embed: return "左邊整段先在子 shell 執行，結果當成右邊指令的參數"
+        case .unboundCheck: return "使用不存在的變數時顯示錯誤（set -u）"
         }
     }
 }

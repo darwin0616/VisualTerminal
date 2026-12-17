@@ -75,6 +75,7 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     private var _stack: [String] = []   // pushd 推入的位置；最後一個是最上面
     private var _aliases: [ShellAlias] = []
     private var _trace = false
+    private var _nounset = false
     private var _variables: [ShellVariable] = []
     private var _unset: [String] = []   // 使用者用 unset 移除的變數（登入時就有的，每次都要再移除）
 
@@ -89,6 +90,8 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     public var variables: [ShellVariable] { lock.withLock { _variables } }
     /// `set -x`：執行前先顯示展開後的指令（印在 stderr，每行以 + 開頭）
     public var trace: Bool { lock.withLock { _trace } }
+    /// `set -u`：代入不存在的變數時顯示錯誤並停止，不是代入空白
+    public var nounset: Bool { lock.withLock { _nounset } }
 
     /// 連線後建立：先執行一次 pwd 取得家目錄（目前位置從家目錄開始），同時判斷是哪種 shell。
     public static func start(_ runner: any CommandRunner) async throws -> ShellSession {
@@ -167,7 +170,7 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
             return "case \"$(\\typeset -p \(n) 2>/dev/null)\" in '') \(item("u"));; 'declare -- '*|'typeset \(n)='*|'typeset -g \(n)='*) \(item("v"));; "
                 + "'declare -x '*|'export \(n)='*|'typeset -x \(n)='*|'typeset -gx \(n)='*) \(item("x"));; *) \(item("o"));; esac; "
         }.joined()
-        let report = "{ \\set +x; \\printf '\\036\(nonce)\\037%s\\037%s' \"$PWD\" \"$OLDPWD\"; \(vars)\\printf '\\036'; } 2>/dev/null 3>/dev/null"
+        let report = "{ \\set +xu; \\printf '\\036\(nonce)\\037%s\\037%s' \"$PWD\" \"$OLDPWD\"; \(vars)\\printf '\\036'; } 2>/dev/null 3>/dev/null"
         let trap = "trap " + ShellQuote.quote(report) + " EXIT"
         // 先到上一個位置再到目前位置，cd - 才知道要回哪裡（zsh 不看 OLDPWD 變數，不能直接設定）
         guard let previous else { return prefixed(command, setup: ["unset OLDPWD", trap]) }
@@ -189,10 +192,10 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     /// ```
     public func prefixed(_ command: String) -> String { prefixed(command, setup: []) }
 
-    private func prefixed(_ command: String, setup: [String], tracing: Bool = true) -> String {
-        let (cwd, aliases, trace, variables, unset) = lock.withLock { (_cwd, _aliases, _trace && tracing, _variables, _unset) }
+    private func prefixed(_ command: String, setup: [String], options: Bool = true) -> String {
+        let (cwd, aliases, trace, nounset, variables, unset) = lock.withLock { (_cwd, _aliases, _trace && options, _nounset && options, _variables, _unset) }
         let cd = "cd -- \(ShellQuote.quote(cwd)) || exit 1"
-        guard !aliases.isEmpty || trace || !setup.isEmpty || !variables.isEmpty || !unset.isEmpty else { return "\(cd); \(command)" }
+        guard !aliases.isEmpty || trace || nounset || !setup.isEmpty || !variables.isEmpty || !unset.isEmpty else { return "\(cd); \(command)" }
         var lines = [cd] + setup
         if !variables.isEmpty || !unset.isEmpty {
             // bash 把整段指令放在這個變數，執行 set 時會混進來（包括這些準備的行）
@@ -204,6 +207,7 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
             if shell == .bash { lines.append("shopt -s expand_aliases") }
             lines += aliases.map(\.definition)
         }
+        if nounset { lines.append("set -u") }
         if trace {
             // bash：追蹤改寫到 stdout 的副本（fd 3）。stdout 和 stderr 經 SSH 是兩條管道，順序不保證，
             // 會變成先顯示 Antwerp 才顯示 + echo Antwerp；fd 3 不會被管線改掉，所以 + 行不會流進下一個指令
@@ -244,7 +248,7 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     public func promptRequest() -> (@Sendable () async -> String?)? {
         guard variables.contains(where: { $0.name == "PS1" }), shell != .other else { return nil }
         let show = shell == .zsh ? "print -rn -- \"${(%)PS1}\"" : "printf %s \"${PS1@P}\""
-        let script = prefixed(show, setup: [], tracing: false)
+        let script = prefixed(show, setup: [], options: false)
         return { [runner] in
             guard let r = try? await runner.runCollecting(script), r.exitCode == 0 else { return nil }
             return Self.plainPrompt(r.stdout)
@@ -287,6 +291,11 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     /// `set -x`／`set +x`：只改這裡記住的狀態，下一個指令起生效
     public func setTrace(_ on: Bool) {
         lock.withLock { _trace = on }
+    }
+
+    /// `set -u`／`set +u`（第 15 章，和 `set -o nounset` 相同）：只改這裡記住的狀態，下一個指令起生效
+    public func setNounset(_ on: Bool) {
+        lock.withLock { _nounset = on }
     }
 
     /// 別名的名稱：英文字母、數字、_ . + -，不以 - 開頭（不需要加引號，也不會被當成選項）
