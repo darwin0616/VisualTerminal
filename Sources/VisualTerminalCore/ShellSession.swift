@@ -223,6 +223,22 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
         return lines.joined(separator: "\n")
     }
 
+    // MARK: 萬用字元
+
+    /// 列出這些路徑（可以有萬用字元）在目前位置實際符合的檔案，給「刪除前確認」用：只讀取，不會改動檔案。
+    /// 由 shell 自己展開，所以結果和真的執行時相同（包括設定過的變數，例如 LC_ALL）。目錄的最後有 `/`；不存在的不列出。
+    public func matches(_ paths: [String]) async throws -> [String] {
+        guard !paths.isEmpty else { return [] }
+        let words = paths.map(ShellQuote.glob).joined(separator: " ")
+        // 檔名可以有換行，所以用 NUL 分隔；zsh 找不到時預設會中斷，改成和 bash 一樣保留原樣
+        let script = (shell == .zsh ? "setopt nonomatch; " : "")
+            + "for f in \(words); do if [ -d \"$f\" ] && [ ! -L \"$f\" ]; then \\printf '%s/\\0' \"${f%/}\"; "
+            + "elif [ -e \"$f\" ] || [ -L \"$f\" ]; then \\printf '%s\\0' \"$f\"; fi; done"
+        let r = try await runner.runCollecting(prefixed(script, setup: [], options: false))
+        guard r.exitCode == 0 else { throw ShellSessionError.unexpectedOutput(r.stderr.isEmpty ? r.stdout : r.stderr) }
+        return r.stdout.split(separator: "\0").map(String.init)
+    }
+
     // MARK: 變數與提示字元
 
     private func remember(_ reported: [DirectoryReport.Variable]) {

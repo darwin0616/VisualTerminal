@@ -154,8 +154,21 @@ extension BlockCard {
             Text("一行會用 echo；多行會整段送給 cat（不需要按 Ctrl-D）。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Toggle("代入變數（$USER 換成它的值）", isOn: binding(\.expandVariables))
-            let multiLine = !block.expandVariables && block.text.trimmingCharacters(in: .newlines).contains("\n")
+            Toggle("代入變數（$USER 換成它的值）", isOn: Binding(
+                get: { block.expandVariables },
+                set: { on in
+                    setField(\.expandVariables, on)
+                    if on { setField(\.expandFiles, false) }
+                }
+            ))
+            Toggle("展開檔名（* 換成目前位置的檔名）", isOn: Binding(
+                get: { block.expandFiles },
+                set: { on in
+                    setField(\.expandFiles, on)
+                    if on { setField(\.expandVariables, false) }
+                }
+            ))
+            let multiLine = !block.expandVariables && !block.expandFiles && block.text.trimmingCharacters(in: .newlines).contains("\n")
             Toggle("不換行（-n）", isOn: binding(\.noNewline))
                 .disabled(multiLine)
             Toggle("解讀 \\t（tab）與 \\n（換行）（-e）", isOn: binding(\.interpretEscapes))

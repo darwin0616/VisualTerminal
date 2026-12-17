@@ -43,6 +43,8 @@ final class WorkspaceModel {
     private(set) var shell: ShellSession?
     var startError: String?
     var pendingConfirmation: String?
+    private(set) var pendingDetails: String?   // 確認畫面要顯示的「符合的檔案」
+    private(set) var isPreparing = false       // 正在查詢符合的檔案，還沒跳出確認
     var cwdDisplay: String = "~"
     var aliases: [ShellAlias] = []
     var trace = false
@@ -66,6 +68,7 @@ final class WorkspaceModel {
     var canRun: Bool {
         shell != nil
             && !isRunning
+            && !isPreparing
             && (pipelineAction(blocks) != nil || pipelineCommand(blocks) != nil)
     }
 
@@ -253,12 +256,41 @@ final class WorkspaceModel {
 
         if pipelineIsWrite(blocks) {
             if let cmd = pipelineCommand(blocks) {
-                pendingConfirmation = cmd
+                askConfirmation(cmd)
             }
             return
         }
 
         execute()
+    }
+
+    /// 執行前先確認。路徑有萬用字元時，先問伺服器符合哪些檔案，再跳出確認
+    private func askConfirmation(_ cmd: String) {
+        pendingDetails = nil
+        guard pipelineNeedsMatches(blocks) else {
+            pendingConfirmation = cmd
+            return
+        }
+        guard let paths = pipelineMatchPaths(blocks), let shell else {
+            pendingDetails = "這一行有多個指令，無法先列出符合的檔案。"
+            pendingConfirmation = cmd
+            return
+        }
+        let asked = blocks
+        isPreparing = true
+        Task { [weak self] in
+            var details: String
+            do {
+                details = matchedFilesSummary(try await shell.matches(paths))
+            } catch {
+                details = "無法列出符合的檔案：" + error.localizedDescription
+            }
+            guard let self else { return }
+            self.isPreparing = false
+            guard self.blocks == asked else { return }   // 查詢時拼塊被改掉了：不確認舊的指令
+            self.pendingDetails = details
+            self.pendingConfirmation = cmd
+        }
     }
 
     /// 重複執行舊的指令：把當時的拼塊放回拼塊區再執行，所以寫入與刪除一樣會先確認
@@ -284,6 +316,7 @@ final class WorkspaceModel {
     func confirmRun() {
         guard let _ = pendingConfirmation else { return }
         pendingConfirmation = nil
+        pendingDetails = nil
         guard !isRunning else { return }
         execute()
     }
@@ -299,6 +332,7 @@ final class WorkspaceModel {
 
     func cancelConfirmation() {
         pendingConfirmation = nil
+        pendingDetails = nil
     }
 
     func stop() {

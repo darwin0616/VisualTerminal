@@ -34,20 +34,24 @@ extension ShellQuote {
 }
 
 extension ShellQuote {
-    /// 萬用字元路徑（第 9 章 `cp /etc/*.conf`、`rename … *.conf`）：`*` 與 `?` 不加引號讓 shell 展開，其他部分和 `path` 一樣安全。
+    /// 萬用字元路徑（第 9 章 `cp /etc/*.conf`、`rename … *.conf`，第 17 章 `ls File[0-9]*`）：
+    /// `*`、`?` 與 `[ ]` 不加引號讓 shell 展開，其他部分和 `path` 一樣安全。
     /// - `/etc/*.conf` → `/etc/*.conf`；`~/my files/*.txt` → `~/'my files/'*.txt`；`$(id)*` → `'$(id)'*`
-    /// - `[` `]` 一律當成一般字元（加引號）；沒有萬用字元時結果和 `path` 相同
+    /// - `[ ]` 裡只能有英文字母、數字、`_ . , -`、開頭的 `!` 或 `^`，以及 `[:upper:]` 這類分類；其他寫法（`[`、`[]`、`[a b]`）當成一般字元
+    /// - 沒有萬用字元時結果和 `path` 相同
     public static func glob(_ p: String) -> String {
         var prefix = "", rest = Substring(p)
         if p == "~" { return "~" }
         if p.hasPrefix("~/") { prefix = "~/"; rest = rest.dropFirst(2) }
         var out = prefix, literal = ""
-        for ch in rest {
-            if ch == "*" || ch == "?" {
+        while let ch = rest.first {
+            if let wildcard = wildcard(at: rest) {
                 if !literal.isEmpty { out += quote(literal); literal = "" }
-                out.append(ch)
+                out += wildcard
+                rest = rest.dropFirst(wildcard.count)
             } else {
                 literal.append(ch)
+                rest = rest.dropFirst()
             }
         }
         if !literal.isEmpty { out += quote(literal) }
@@ -55,7 +59,21 @@ extension ShellQuote {
     }
 
     /// 是否含有 `glob` 會展開的萬用字元
-    public static func hasWildcard(_ p: String) -> Bool { p.contains("*") || p.contains("?") }
+    public static func hasWildcard(_ p: String) -> Bool { p.indices.contains { wildcard(at: p[$0...]) != nil } }
+
+    /// 開頭的萬用字元：`*`、`?` 或完整的 `[…]`；不是萬用字元時是 nil
+    private static func wildcard(at s: Substring) -> Substring? {
+        guard let first = s.first else { return nil }
+        if first == "*" || first == "?" { return s.prefix(1) }
+        guard first == "[" else { return nil }
+        return s.prefixMatch(of: /\[[!^]?(?:\[:[a-z]+:\]|[A-Za-z0-9_.,\-])+\]/)?.output
+    }
+
+    /// 用空白分開的多個字，每個字各自展開檔名（第 17 章 `echo *`、`echo file* *.txt`）。
+    /// 和沒加引號的 shell 一樣，連續的空白與換行會變成一個空白；`$`、反引號、引號都照原樣顯示。
+    public static func globWords(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).map { glob(String($0)) }.joined(separator: " ")
+    }
 
     /// 把多行文字當成指令的輸入（here document，第 10 章 `cat > count.txt` 後面輸入的內容）。
     /// 回傳 `redirect`（接在第一個指令後面，例如 `<<'EOF'`）與 `trailer`（接在整行指令最後：換行＋內容＋結束記號）。

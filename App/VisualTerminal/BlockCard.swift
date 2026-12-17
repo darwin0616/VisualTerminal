@@ -85,6 +85,14 @@ struct BlockCard: View {
             Label(addTitle, systemImage: "plus.circle")
         }
         .buttonStyle(.borderless)
+        if block.hasWildcardPath {
+            Toggle("展開萬用字元（* 任意文字、? 一個字元、[0-9] 其中一個字元）", isOn: binding(\.expandWildcards))
+            if !block.expandWildcards {
+                Text("不展開：* ? [ ] 當成檔名裡的一般字元。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     var body: some View {

@@ -115,7 +115,7 @@ private struct LogEntryView: View {
                     Button {
                         model.reuse(entry.id)
                     } label: {
-                        Image(systemName: "arrow.up.square")
+                        Label("放回拼塊", systemImage: "arrow.up.square")
                     }
                     .buttonStyle(.borderless)
                     .help("把這個指令的拼塊放回拼塊區")

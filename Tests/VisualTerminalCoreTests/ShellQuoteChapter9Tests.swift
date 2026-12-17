@@ -10,7 +10,7 @@ import Testing
         #expect(ShellQuote.glob("~/my files/*.txt") == "~/'my files/'*.txt")
         #expect(ShellQuote.glob("$(id)*") == "'$(id)'*")
         #expect(ShellQuote.glob("file?.txt") == "file?.txt")
-        #expect(ShellQuote.glob("[ab]*") == "'[ab]'*")
+        #expect(ShellQuote.glob("[ab]*") == "[ab]*")   // 第 17 章起 [ ] 也會展開（原本加引號）
         #expect(ShellQuote.glob("a b") == ShellQuote.path("a b"))
         #expect(ShellQuote.glob("~") == "~")
         #expect(ShellQuote.glob("") == "''")

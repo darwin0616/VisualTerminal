@@ -44,6 +44,8 @@ let package = Package(
         .executableTarget(name: "vt-embed-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         // 驗收第 16 章的歷史紀錄與重複執行（符號連結）
         .executableTarget(name: "vt-history-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收第 17 章的萬用字元（符號連結）
+        .executableTarget(name: "vt-wildcard-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

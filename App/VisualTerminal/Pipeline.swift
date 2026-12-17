@@ -255,3 +255,31 @@ func pipelineDisplay(_ blocks: [Block]) -> String? {
     }
     return pipelineCommand(blocks)
 }
+
+/// 這一行有沒有「會改動檔案，而且路徑用萬用字元」的拼塊
+func pipelineNeedsMatches(_ blocks: [Block]) -> Bool {
+    blocks.contains { $0.kind.isWrite && $0.expandWildcards && $0.hasWildcardPath }
+}
+
+/// 確認之前要列出的路徑；一行有多個指令時是 nil（前面的指令可能會切換目錄或改動檔案，先列出的結果不準）
+func pipelineMatchPaths(_ blocks: [Block]) -> [String]? {
+    guard pipelineNeedsMatches(blocks), !pipelineIsLine(blocks) else { return nil }
+    return blocks.first?.cleanedPaths
+}
+
+func matchedFilesSummary(_ files: [String]) -> String {
+    if files.isEmpty {
+        return "沒有符合的檔案。"
+    }
+    var lines = ["符合的檔案（\(files.count) 個）："]
+    for file in files.prefix(10) {
+        lines.append(file.replacingOccurrences(of: "\n", with: "⏎"))
+    }
+    if files.count > 10 {
+        lines.append("…還有 \(files.count - 10) 個")
+    }
+    if files.contains(where: { $0.hasPrefix("-") }) {
+        lines.append("注意：有檔名以 - 開頭，會被當成選項。")
+    }
+    return lines.joined(separator: "\n")
+}

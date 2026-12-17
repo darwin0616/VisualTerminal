@@ -62,6 +62,8 @@ struct Block: Identifiable, Equatable, Sendable {
     var repeatMode: RepeatMode = .last
     var repeatNumber = 1
     var repeatText = ""                // 重複執行：開頭或包含的文字
+    var expandWildcards = true         // 路徑裡的 * ? [ ] 由 shell 展開；false 時當成一般字元（加引號）
+    var expandFiles = false            // 輸入文字：展開檔名（echo *），不加引號
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -87,8 +89,21 @@ struct Block: Identifiable, Equatable, Sendable {
             .filter { !$0.isEmpty }
     }
 
+    /// 這種拼塊的路徑可以用萬用字元
+    var usesWildcards: Bool {
+        switch kind {
+        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump: return true
+        default: return false
+        }
+    }
+
+    /// 路徑裡有沒有萬用字元（不管要不要展開）
+    var hasWildcardPath: Bool {
+        usesWildcards && cleanedPaths.contains { ShellQuote.hasWildcard($0) }
+    }
+
     var heredocTrailer: String? {
-        guard kind == .text, !expandVariables else { return nil }
+        guard kind == .text, !expandVariables, !expandFiles else { return nil }
         let trimmed = text.trimmingCharacters(in: .newlines)
         guard !trimmed.isEmpty, trimmed.contains("\n") else { return nil }
         return ShellQuote.heredoc(trimmed).trailer

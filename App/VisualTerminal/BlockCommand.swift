@@ -6,6 +6,11 @@ import VisualTerminalCore
 extension Block {
     var command: String? { command(embedding: nil) }
 
+    /// 一個路徑參數：要展開萬用字元時用 glob，否則全部加引號
+    private func pathArgument(_ p: String) -> String {
+        expandWildcards ? ShellQuote.glob(p) : ShellQuote.path(p)
+    }
+
     /// argument 是內嵌的參數，例如 `$(which passwd)`：照原樣接在指令最後（不加引號）；nil 是沒有內嵌
     func command(embedding argument: String?) -> String? {
         if argument != nil, !kind.acceptsEmbedded { return nil }
@@ -42,7 +47,7 @@ extension Block {
             }
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
             if !cleaned.isEmpty {
-                cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+                cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             }
             return cmd + embedded
         case .search:
@@ -87,7 +92,7 @@ extension Block {
             if !opts.isEmpty { cmd += " -" + opts }
             if !cleaned.isEmpty {
                 if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-                cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+                cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             }
             return cmd + embedded
         case .changeDirectory, .directoryStack:
@@ -127,14 +132,14 @@ extension Block {
         case .text:
             let trimmed = text.trimmingCharacters(in: .newlines)
             guard !trimmed.isEmpty || argument != nil else { return nil }
-            if expandVariables || !trimmed.contains("\n") {
+            if expandVariables || expandFiles || !trimmed.contains("\n") {
                 var cmd = useBinEcho ? "/bin/echo" : "echo"
                 if noNewline { cmd += " -n" }
                 if interpretEscapes { cmd += " -e" }
                 if trimmed.isEmpty {
                     return cmd + embedded
                 }
-                let quoted = expandVariables ? ShellQuote.expanding(trimmed) : ShellQuote.quote(trimmed)
+                let quoted = expandFiles ? ShellQuote.globWords(trimmed) : (expandVariables ? ShellQuote.expanding(trimmed) : ShellQuote.quote(trimmed))
                 return cmd + " " + quoted + embedded
             }
             if argument != nil { return nil }
@@ -149,7 +154,7 @@ extension Block {
             var cmd = "file"
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
             if !cleaned.isEmpty {
-                cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+                cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             }
             return cmd + embedded
         case .download:
@@ -176,7 +181,7 @@ extension Block {
             var cmd = "cp"
             if recursive { cmd += " -r" }
             if cleaned.contains(where: { $0.hasPrefix("-") }) || dest.hasPrefix("-") { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+            cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             cmd += " " + ShellQuote.path(dest)
             return cmd
         case .move:
@@ -185,7 +190,7 @@ extension Block {
             guard !cleaned.isEmpty, !dest.isEmpty else { return nil }
             var cmd = "mv"
             if cleaned.contains(where: { $0.hasPrefix("-") }) || dest.hasPrefix("-") { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+            cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             cmd += " " + ShellQuote.path(dest)
             return cmd
         case .remove:
@@ -197,7 +202,7 @@ extension Block {
             else if recursive { cmd += " -r" }
             else if force { cmd += " -f" }
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+            cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             return cmd
         case .rename:
             guard !text.isEmpty else { return nil }
@@ -221,7 +226,7 @@ extension Block {
             let expr = "s/" + find + "/" + repl + "/"
             var cmd = "rename " + ShellQuote.quote(expr)
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+            cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             return cmd
         case .copyBytes:
             let src = source.trimmingCharacters(in: .whitespaces)
@@ -239,7 +244,7 @@ extension Block {
             case .octal: break
             }
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
-            cmd += " " + cleaned.map { ShellQuote.glob($0) }.joined(separator: " ")
+            cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             return cmd
         case .terminalDevice:
             var cmd = "tty; who am i"

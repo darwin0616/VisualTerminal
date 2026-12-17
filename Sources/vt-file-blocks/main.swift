@@ -218,6 +218,7 @@ func connect() async throws -> SSHConnection {
     let before = m.log.count, dirBefore = m.cwdDisplay
     guard m.canRun else { return (nil, ["canRun 是 false：\(pipelineDisplay(pipeline) ?? "nil")"]) }
     m.run()
+    while m.isPreparing { try? await Task.sleep(for: .milliseconds(20)) }   // 階段 12 起：有萬用字元時先查詢符合的檔案
     if pipelineIsWrite(pipeline) {
         if m.pendingConfirmation != pipelineCommand(pipeline) || m.log.count != before {
             notes.append("寫入前應該先等待確認（pending=\(m.pendingConfirmation ?? "nil")）")

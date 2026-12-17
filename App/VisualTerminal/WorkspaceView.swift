@@ -83,10 +83,11 @@ struct WorkspaceView: View {
             Button("取消", role: .cancel) { tabs?.selected.cancelConfirmation() }
         } message: {
             if let tabs, let pending = tabs.selected.pendingConfirmation {
+                let details = tabs.selected.pendingDetails.map { "\n\n" + $0 } ?? ""
                 if tabs.selected.pendingIsDestructive {
-                    Text("將在 \(tabs.selected.cwdDisplay) 執行：\n\(pending)\n刪除後無法復原。")
+                    Text("將在 \(tabs.selected.cwdDisplay) 執行：\n\(pending)\(details)\n\n刪除後無法復原。")
                 } else {
-                    Text("將在 \(tabs.selected.cwdDisplay) 執行：\n\(pending)")
+                    Text("將在 \(tabs.selected.cwdDisplay) 執行：\n\(pending)\(details)")
                 }
             }
         }
