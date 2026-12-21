@@ -39,6 +39,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && sed -i 's/ overlay\(fs\)\{0,1\}\b//g' /etc/updatedb.conf \
  && updatedb
+# 第 23 章：Korn shell（#!/bin/ksh）。同樣放在獨立的一層
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ksh \
+ && rm -rf /var/lib/apt/lists/*
 EXPOSE 22
 # 下載用的網站只聽 127.0.0.1（容器內），sshd 在前景
 # 第 11 章：對應進來的 block 裝置只給 root 讀（tester 只需要用 ls -l 看到它是 b）；

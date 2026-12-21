@@ -365,7 +365,7 @@ final class WorkspaceModel {
         if pipelineRunsInBackground(blocks) {
             executeInBackground(runCommand, display: display)
         } else {
-            executeShellCommand(runCommand, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks), line: pipelineIsLine(blocks), input: pipelineAcceptsInput(blocks), variables: pipelineVariableNames(blocks))
+            executeShellCommand(runCommand, directory: cwdDisplay, terminal: pipelineIsTerminal(blocks), line: pipelineIsLine(blocks), input: pipelineAcceptsInput(blocks), variables: pipelineVariableNames(blocks), sourcing: pipelineSources(blocks))
         }
     }
 
@@ -472,7 +472,7 @@ final class WorkspaceModel {
         finish(entryID)
     }
 
-    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false, line: Bool = false, input: Bool = false, variables names: [String] = []) {
+    private func executeShellCommand(_ cmd: String, directory: String, terminal: Bool = false, line: Bool = false, input: Bool = false, variables names: [String] = [], sourcing: Bool = false) {
         guard let shell else { return }
         let entry = LogEntry(command: cmd, directory: directory)
         log.append(entry)
@@ -482,14 +482,14 @@ final class WorkspaceModel {
         isRunning = true
 
         let events: AsyncThrowingStream<SSHOutput, Error>
-        if line || !names.isEmpty {
+        if line || !names.isEmpty || sourcing {
             if input {
                 let (stream, continuation) = AsyncStream.makeStream(of: String.self)
                 inputContinuation = continuation
                 acceptsInput = true
-                events = shell.runLine(cmd, input: stream, variables: names)
+                events = shell.runLine(cmd, input: stream, variables: names, sourcing: sourcing)
             } else {
-                events = shell.runLine(cmd, variables: names)
+                events = shell.runLine(cmd, variables: names, sourcing: sourcing)
             }
         } else if terminal {
             events = shell.runInTerminal(cmd)

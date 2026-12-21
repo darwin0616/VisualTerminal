@@ -38,6 +38,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case cutColumns, translate, compareLines, tee, onlineUsers, networkInfo
     case findFiles, locateFiles, updateIndex, compress, decompress, showDate, calendar
     case editFile
+    case changeMode, runScript
 
     var id: String { rawValue }
 
@@ -59,6 +60,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .findFiles, .locateFiles, .updateIndex, .compress, .decompress: return .file
         case .showDate, .calendar: return .source
         case .editFile: return .file
+        case .changeMode: return .file
+        case .runScript: return .shell
         }
     }
 
@@ -72,7 +75,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
              .variable, .listVariables, .childShell,
              .onlineUsers, .networkInfo,
              .findFiles, .locateFiles, .updateIndex, .compress, .decompress, .showDate, .calendar,
-             .editFile:
+             .editFile, .changeMode, .runScript:
             return true
         case .wait: return true
         default: return false
@@ -89,7 +92,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     var isWrite: Bool {
         switch self {
         case .makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes,
-             .updateIndex, .compress, .decompress, .editFile: return true
+             .updateIndex, .compress, .decompress, .editFile, .changeMode: return true
         default: return false
         }
     }
@@ -214,6 +217,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .showDate: return "日期時間（date）"
         case .calendar: return "月曆（cal）"
         case .editFile: return "修改檔案內容（sed -i）"
+        case .changeMode: return "變更權限（chmod）"
+        case .runScript: return "執行 script"
         }
     }
 
@@ -280,6 +285,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .showDate: return "clock"
         case .calendar: return "calendar"
         case .editFile: return "pencil.and.list.clipboard"
+        case .changeMode: return "lock.open"
+        case .runScript: return "scroll"
         }
     }
 
@@ -346,6 +353,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .showDate: return "顯示伺服器的日期與時間，可以指定格式"
         case .calendar: return "顯示某個月或某一年的月曆"
         case .editFile: return "直接在檔案裡取代文字，不用另外存檔"
+        case .changeMode: return "讓檔案可以執行（+x），或改變誰可以讀寫"
+        case .runScript: return "執行寫好的 script，或用 source 讓它改變目前的 shell"
         }
     }
 }

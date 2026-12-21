@@ -407,3 +407,67 @@ enum RegexSyntax: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+enum ModeWho: String, CaseIterable, Identifiable, Sendable {
+    case unspecified, user, group, others, all
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .unspecified: return "不指定"
+        case .user: return "自己（u）"
+        case .group: return "群組（g）"
+        case .others: return "其他人（o）"
+        case .all: return "所有人（a）"
+        }
+    }
+
+    var letter: String {
+        switch self {
+        case .unspecified: return ""
+        case .user: return "u"
+        case .group: return "g"
+        case .others: return "o"
+        case .all: return "a"
+        }
+    }
+}
+
+enum ModeOperation: String, CaseIterable, Identifiable, Sendable {
+    case add, remove, assign
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .add: return "加上（+）"
+        case .remove: return "拿掉（-）"
+        case .assign: return "設成（=）"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .add: return "+"
+        case .remove: return "-"
+        case .assign: return "="
+        }
+    }
+}
+
+enum ScriptMode: String, CaseIterable, Identifiable, Sendable {
+    case direct, bash, trace, source, dot
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .direct: return "直接執行（./檔名）"
+        case .bash: return "用 bash 執行（bash 檔名）"
+        case .trace: return "追蹤每一行（bash -x）"
+        case .source: return "在目前的 shell 執行（source）"
+        case .dot: return "在目前的 shell 執行（.）"
+        }
+    }
+}

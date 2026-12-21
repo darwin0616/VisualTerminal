@@ -108,6 +108,12 @@ struct Block: Identifiable, Equatable, Sendable {
     var substituteOn = false           // 重複執行：取代文字（:s/舊/新）
     var substituteOld = ""
     var substituteNew = ""
+    var modeWho: ModeWho = .unspecified        // 變更權限：誰（u g o a；不指定時依 umask）
+    var modeOperation: ModeOperation = .add    // 變更權限：加上、拿掉或設成
+    var modeRead = false                       // 變更權限：讀取（r）
+    var modeWrite = false                      // 變更權限：寫入（w）
+    var modeExecute = true                     // 變更權限：執行（x）
+    var scriptMode: ScriptMode = .direct       // 執行 script：執行方式
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -152,7 +158,7 @@ struct Block: Identifiable, Equatable, Sendable {
     var usesWildcards: Bool {
         switch kind {
         case .readFile where readMode == .redirect: return false
-        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump, .findFiles, .compress, .decompress, .editFile: return true
+        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump, .findFiles, .compress, .decompress, .editFile, .changeMode: return true
         default: return false
         }
     }

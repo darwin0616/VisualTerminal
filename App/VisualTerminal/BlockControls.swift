@@ -764,6 +764,53 @@ extension BlockCard {
             Text("會直接改掉檔案的內容，不會留下備份。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        case .changeMode:
+            pathList("檔名，例如 first.bash、*.sh", addTitle: "加入檔案")
+            Picker("誰", selection: binding(\.modeWho)) {
+                ForEach(ModeWho.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            Picker("動作", selection: binding(\.modeOperation)) {
+                ForEach(ModeOperation.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            Toggle("讀取（r）", isOn: binding(\.modeRead))
+            Toggle("寫入（w）", isOn: binding(\.modeWrite))
+            Toggle("執行（x）", isOn: binding(\.modeExecute))
+            Text("script 要先加上執行權限（+x），才能用 ./檔名 執行。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .runScript:
+            TextField("script 的檔名，例如 first.bash", text: binding(\.path))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("scriptPathField")
+            Picker("執行方式", selection: binding(\.scriptMode)) {
+                ForEach(ScriptMode.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .accessibilityIdentifier("scriptModePicker")
+            switch block.scriptMode {
+            case .direct:
+                Text("要先用「變更權限」加上執行（+x）；第一行的 #! 決定用哪個 shell 執行。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            case .bash:
+                Text("不需要執行權限，也不看第一行的 #!。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            case .trace:
+                Text("不需要執行權限；每一行執行前，先顯示展開後的指令（+ 開頭，註解不會顯示）。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            case .source, .dot:
+                Text("在目前的 shell 執行：script 設定的變數、cd 到的位置都會留下來。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 

@@ -269,6 +269,11 @@ func pipelineVariableNames(_ blocks: [Block]) -> [String] {
     return names
 }
 
+/// 有沒有在目前的 shell 執行 script（source 或 .，第 23 章）：有的話結束時要記住 script 改變的變數
+func pipelineSources(_ blocks: [Block]) -> Bool {
+    blocks.contains { $0.kind == .runScript && ($0.scriptMode == .source || $0.scriptMode == .dot) }
+}
+
 func pipelineAction(_ blocks: [Block]) -> DirectoryAction? {
     guard blocks.count == 1 else { return nil }
     return blocks[0].directoryAction

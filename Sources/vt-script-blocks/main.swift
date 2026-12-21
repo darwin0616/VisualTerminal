@@ -1,0 +1,178 @@
+// 驗收 inkling 寫的第 23 章功能：「變更權限（chmod）」與「執行 script」拼塊（直接執行、bash、bash -x、source、.），
+// 以及 source 之後記住 script 改變的變數（App/VisualTerminal 的 Block*.swift、Pipeline.swift、WorkspaceModel.swift、WorkspaceTabs.swift 符號連結）：
+// 1. 用拼塊重組第 23 章 7 題，逐字比對，並在測試伺服器上執行、套用同一套檢查
+// 2. 每一種選項的指令、不能執行的設定、分類
+// 3. 用 App 的 WorkspaceModel 做完 7 題，以及 source 改變、匯出、移除變數與 cd，管線與直接執行不會記住
+import AppKit
+import Foundation
+import VisualTerminalCore
+import VisualTerminalExercises
+
+var failures = 0, total = 0
+@MainActor func check(_ ok: Bool, _ name: String) { total += 1; print(ok ? "✅" : "❌", name); if !ok { failures += 1 } }
+@MainActor func same(_ got: String?, _ want: String?, _ name: String) { check(got == want, name + (got == want ? "：\(want ?? "nil")" : "：\(got ?? "nil")（應為 \(want ?? "nil")）")) }
+func b(_ k: BlockKind, _ f: (inout Block) -> Void = { _ in }) -> Block { var x = Block(kind: k); f(&x); return x }
+func text(_ t: String, expand: Bool = false) -> Block { b(.text) { $0.text = t; $0.expandVariables = expand } }
+func save(_ p: String) -> Block { b(.saveToFile) { $0.path = p } }
+func chmod(_ p: String..., who: ModeWho = .unspecified, op: ModeOperation = .add, r: Bool = false, w: Bool = false, x: Bool = true) -> Block {
+    b(.changeMode) { $0.paths = p; $0.modeWho = who; $0.modeOperation = op; $0.modeRead = r; $0.modeWrite = w; $0.modeExecute = x }
+}
+func script(_ p: String, _ mode: ScriptMode = .direct) -> Block { b(.runScript) { $0.path = p; $0.scriptMode = mode } }
+func unset(_ n: String) -> Block { b(.variable) { $0.variableMode = .unset; $0.variableName = n } }
+func set(_ n: String, _ v: String) -> Block { b(.variable) { $0.variableName = n; $0.variableValue = v } }
+func cd(_ p: String) -> Block { b(.changeDirectory) { if p == "~" { $0.target = .home } else { $0.target = .path; $0.path = p } } }
+
+let second = "#!/bin/bash\nvar33=300\nvar42=400\necho $var33 $var42"
+let commented = "#!/bin/bash\n# script to test variables and sourcing\n# define two variables\nvar33=300\nvar42=400\n# output the value of these variables\necho $var33 $var42"
+let show = text("[$var33 $var42]", expand: true)
+let chapter23Blocks: [String: [[Block]]] = [
+    "1": [[text("echo Antwerp"), save("first.bash")], [chmod("first.bash")], [script("first.bash")]],
+    "2": [[text("#!/bin/bash\nps -p $$ -o args=\necho Antwerp"), save("first.bash")], [script("first.bash")]],
+    "3": [[text("#!/bin/ksh\nps -p $$ -o args=\necho Antwerp"), save("first.bash")], [script("first.bash")]],
+    "4": [[text(second), save("second.bash")], [chmod("second.bash")], [script("second.bash")], [show]],
+    "5": [[script("second.bash", .source)], [show]],
+    "6": [[unset("var33")], [show], [script("second.bash", .dot)], [show]],
+    "7": [[text(commented), save("second.bash")], [script("second.bash")], [script("second.bash", .trace)]],
+]
+
+func step(from blocks: [Block]) -> ExerciseStep? {
+    guard let c = pipelineRunCommand(blocks) else { return nil }
+    if pipelineSources(blocks) { return .source(c) }
+    let names = pipelineVariableNames(blocks)
+    return names.isEmpty ? .run(c) : .variables(c, names: names)
+}
+func connect() async throws -> SSHConnection {
+    try await SSHConnection.connect(host: "127.0.0.1", port: 2222, username: "tester", password: "tester") { _ in true }
+}
+
+@MainActor func run() async throws {
+    print("== 1. 第 23 章：拼塊組出的操作和題目逐字相同")
+    var derived: [Exercise] = []
+    for ex in chapter23.exercises {
+        let steps = (chapter23Blocks[ex.label] ?? []).compactMap(step(from:))
+        let got = steps.map(\.description), want = ex.steps.map(\.description)
+        check(got == want, "第 \(ex.label) 題：\(got.joined(separator: "　").replacingOccurrences(of: "\n", with: "⏎"))" + (got == want ? "" : "（應為 \(want)）"))
+        derived.append(Exercise(ex.label, ex.question, zh: ex.questionZh, book: ex.bookSolution, steps: steps, note: ex.note, check: ex.check))
+    }
+    let kinds = chapter23.exercises.map { ex in (chapter23Blocks[ex.label] ?? []).map { pipelineSources($0) } }
+    check(kinds[4] == [true, false] && kinds[5] == [false, false, true, false] && !kinds[0].contains(true), "只有 source 與 . 要記住變數")
+
+    print("\n== 2. 第 23 章：在測試伺服器上用拼塊的操作做練習")
+    let conn = try await connect()
+    for r in try await runChapter(Chapter(number: 23, title: chapter23.title, setup: chapter23.setup, teardown: chapter23.teardown, exercises: derived), on: conn) {
+        check(r.passed, "第 \(r.exercise.label) 題 \(r.exercise.questionZh)" + (r.passed ? "" : "：\(r.failures)"))
+    }
+
+    print("\n== 3. 指令")
+    same(chmod("first.bash").command, "chmod +x first.bash", "預設：加上執行")
+    same(chmod("a", who: .user, op: .remove, r: true, w: true, x: false).command, "chmod u-rw a", "自己、拿掉讀寫")
+    same(chmod("a", who: .all, op: .assign, x: false).command, "chmod a= a", "設成：可以都不選")
+    same(chmod("a", who: .group, op: .assign, r: true).command, "chmod g=rx a", "群組設成讀與執行")
+    same(chmod("a", who: .others, x: false).command, nil, "加上：至少要選一種")
+    same(b(.changeMode) { $0.paths = [""] }.command, nil, "沒有檔案")
+    same(chmod("*.sh", "a b").command, "chmod +x *.sh 'a b'", "萬用字元、空白")
+    same(chmod("-z", op: .remove).command, "chmod -x -- -z", "- 開頭的檔名")
+    same(script("first.bash").command, "./first.bash", "直接執行：加上 ./")
+    same(script("~/bin/run").command, "~/bin/run", "直接執行：已經有路徑")
+    same(script("dir/a b").command, "'dir/a b'", "直接執行：空白")
+    same(script("first.bash", .bash).command, "bash first.bash", "用 bash")
+    same(script("runme", .trace).command, "bash -x runme", "追蹤")
+    same(script("second.bash", .source).command, "source second.bash", "source（課本的寫法）")
+    same(script("second.bash", .dot).command, ". ./second.bash", ".（課本的寫法）")
+    same(script("-z", .bash).command, "bash ./-z", "- 開頭：bash")
+    same(script("-z", .source).command, "source ./-z", "- 開頭：source")
+    same(script(" ").command, nil, "沒有檔名"); same(script("a\nb").command, nil, "換行")
+
+    print("\n== 4. 分類與規則")
+    let k = Array(BlockKind.allCases.prefix(63))
+    check(k.count == 63 && Array(k.suffix(2)) == [.changeMode, .runScript], "共 63 種，新的 2 種在最後")
+    check(BlockKind.changeMode.category == .file && BlockKind.changeMode.isSource && BlockKind.changeMode.isWrite, "變更權限：檔案、要確認")
+    check(BlockKind.runScript.category == .shell && BlockKind.runScript.isSource && !BlockKind.runScript.isWrite && !BlockKind.runScript.isSession && !BlockKind.runScript.isAlone, "執行 script：Shell 設定，可以接其他拼塊")
+    check(BlockKind.changeMode.title == "變更權限（chmod）" && BlockKind.runScript.title == "執行 script", "名稱")
+    check([BlockKind.changeMode, .runScript].allSatisfy { NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil) != nil }, "圖示")
+    check(ModeWho.allCases.map(\.letter) == ["", "u", "g", "o", "a"] && ModeOperation.allCases.map(\.symbol) == ["+", "-", "="], "誰與動作")
+    check(ScriptMode.allCases.count == 5 && ScriptMode.source.title.contains("source"), "執行方式")
+    check(Block(kind: .changeMode).usesWildcards && !Block(kind: .runScript).usesWildcards, "只有變更權限可以用萬用字元")
+    check(pipelineIsWrite([chmod("a")]) && !pipelineIsDestructive([chmod("a")]) && !pipelineIsWrite([script("a")]), "變更權限要確認，執行 script 不用")
+    check(pipelineSources([script("a", .source), b(.sort)]) && pipelineSources([script("a", .dot)]) && !pipelineSources([script("a", .bash)]), "pipelineSources")
+
+    try await workspace(conn)
+    await conn.close()
+    print(failures == 0 ? "\n全部通過（\(total) 項）" : "\n失敗 \(failures)/\(total) 項")
+}
+
+@MainActor func waitFor(_ seconds: Double, _ cond: () -> Bool) async {
+    for _ in 0..<Int(seconds * 20) where !cond() { try? await Task.sleep(for: .milliseconds(50)) }
+}
+/// 執行一行；要確認時確認。回傳新的紀錄
+@MainActor func perform(_ m: WorkspaceModel, _ line: [Block]) async -> LogEntry? {
+    let before = m.log.count
+    m.blocks = line
+    guard m.canRun else { print("   canRun 是 false：\(pipelineDisplay(line) ?? "nil")"); return nil }
+    m.run()
+    await waitFor(10) { !m.isPreparing }
+    if m.pendingConfirmation != nil { m.confirmRun() }
+    await waitFor(20) { !m.isRunning }
+    guard m.log.count == before + 1, let e = m.log.last, !e.running else { print("   紀錄 \(before) → \(m.log.count)"); return nil }
+    return e
+}
+@MainActor func value(_ m: WorkspaceModel, _ n: String) -> ShellVariable? { m.variables.first { $0.name == n } }
+
+@MainActor func workspace(_ conn: SSHConnection) async throws {
+    print("\n== 5. 用工作區做完第 23 章")
+    let tabs = WorkspaceTabs(connection: conn)
+    await tabs.startFirst()
+    let m = tabs.selected
+    guard let shell = m.shell else { check(false, "startFirst()：\(m.startError ?? "")"); return }
+    check(try await conn.runCollecting("cd && { " + chapter23.setup + "; }").exitCode == 0, "練習檔不存在")
+    for ex in chapter23.exercises {
+        var results: [StepResult] = []
+        for line in chapter23Blocks[ex.label]! {
+            if let e = await perform(m, line) { results.append(StepResult(step: step(from: line)!, output: e.output, exitCode: e.exitCode)) }
+        }
+        var problems = results.count == ex.steps.count ? [] : ["少了 \(ex.steps.count - results.count) 個結果"]
+        if problems.isEmpty { problems = try await ex.check(ExerciseContext(session: shell, results: results)) }
+        check(problems.isEmpty, "第 \(ex.label) 題" + (problems.isEmpty ? "" : "：\(problems)"))
+        if ex.label == "5" { check(value(m, "var33")?.value == "300" && value(m, "var42")?.value == "400", "source 之後畫面的變數有 var33、var42") }
+    }
+
+    print("\n== 6. source 的各種改變")
+    _ = await perform(m, [set("gone", "1")])
+    let changes = "var42=changed\nexport var33\nunset gone\nnewvar='a b'\ncd /tmp"
+    _ = await perform(m, [text(changes), save("changes.bash")])
+    var e = await perform(m, [script("changes.bash", .source)])
+    check(e?.exitCode == 0, "source changes.bash")
+    check(value(m, "var42")?.value == "changed" && value(m, "var33") == ShellVariable(name: "var33", value: "300", exported: true), "改變與匯出：\(m.variables)")
+    check(value(m, "gone") == nil && value(m, "newvar")?.value == "a b", "移除與新增")
+    check(m.cwdDisplay == "/tmp", "cd 的位置留下來：\(m.cwdDisplay)")
+    check(!m.variables.contains { $0.name.hasPrefix("__vt") || $0.name.hasPrefix("BASH") || $0.name == "_" || $0.name == "PIPESTATUS" }, "沒有記住 shell 內部的變數：\(m.variables.map(\.name))")
+    e = await perform(m, [text("[$gone][$newvar][$var42]", expand: true)])
+    check(e?.output == "[][a b][changed]\n", "之後的指令看得到：\(e?.output ?? "nil")")
+    _ = await perform(m, [cd("~")])
+
+    _ = await perform(m, [text("piped=1\necho in pipe"), save("pipe.bash")])
+    e = await perform(m, [script("pipe.bash", .source), b(.sort)])
+    check(e?.output == "in pipe\n" && value(m, "piped") == nil, "管線裡 source：在子 shell，不會記住")
+    _ = await perform(m, [text("#!/bin/bash\ndirect=1"), save("direct.bash")])
+    _ = await perform(m, [chmod("direct.bash")])
+    _ = await perform(m, [script("direct.bash")])
+    _ = await perform(m, [script("direct.bash", .bash)])
+    check(value(m, "direct") == nil, "直接執行、用 bash 執行：不會記住")
+    e = await perform(m, [script("pipe.bash", .source), b(.thenSuccess), text("[$piped]", expand: true)])
+    check(e?.output == "in pipe\n[1]\n" && value(m, "piped")?.value == "1", "一行多個指令裡 source：記住（\(e?.output ?? "nil")）")
+    e = await perform(m, [script("nothere.bash", .source)])
+    check(e?.exitCode == 1 && (e?.output ?? "").contains("No such file"), "找不到 script：\(e?.output ?? "nil")")
+
+    print("\n== 7. 確認與清理")
+    m.blocks = [chmod("first.bash", op: .remove)]; m.run(); await waitFor(10) { !m.isPreparing }
+    check(m.pendingConfirmation == "chmod -x first.bash", "變更權限：先確認")
+    m.cancelConfirmation()
+    check(try await conn.runCollecting("test -x first.bash").exitCode == 0, "取消：權限沒有改")
+    check(try await conn.runCollecting(chapter23.teardown + " changes.bash pipe.bash direct.bash").exitCode == 0, "清理")
+
+    m.blocks = []; m.add(.runScript); m.add(.search); check(m.blocks.map(\.kind) == [.runScript, .search], "執行 script 後面可以接過濾")
+    m.blocks = []; m.add(.changeMode); m.add(.search); check(m.blocks.map(\.kind) == [.changeMode], "變更權限後面不能接過濾")
+}
+
+try await run()
+exit(failures == 0 ? 0 : 1)

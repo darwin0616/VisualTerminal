@@ -137,9 +137,13 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     ///
     /// variables：這一行會設定、匯出或移除的變數名稱（第 14 章）。結束時由 shell 回報它們的值，之後的指令才看得到；
     /// 值由 shell 決定（`MyLANG="$LANG"`、`false && x=1` 都照實際結果）。唯讀的變數（UID…）不會記住。
-    public func runLine(_ command: String, input: AsyncStream<String>? = nil, variables names: [String] = []) -> AsyncThrowingStream<SSHOutput, Error> {
+    ///
+    /// sourcing：這一行會 source 一個 script（第 23 章），事先不知道會設定哪些變數。執行前記下所有變數，
+    /// 結束時回報新增、改變或移除的變數（只有 bash；shell 內部會自己改變的變數不算）。
+    /// 在管線裡 source 時 bash 是在子 shell 執行，目前的 shell 沒有改變，所以也不會記住，和真的 shell 相同。
+    public func runLine(_ command: String, input: AsyncStream<String>? = nil, variables names: [String] = [], sourcing: Bool = false) -> AsyncThrowingStream<SSHOutput, Error> {
         let nonce = String(UUID().uuidString.prefix(8))
-        let script = prefixedLine(command, nonce: nonce, variables: names)
+        let script = prefixedLine(command, nonce: nonce, variables: names, sourcing: sourcing)
         let upstream = input.map { runner.run(script, input: $0) } ?? runner.run(script)
         return AsyncThrowingStream { continuation in
             let task = Task {
@@ -167,18 +171,20 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
 
     /// runLine 實際送出的指令：比 prefixed 多了上一個位置（`cd -` 才有效）與結束時的回報（trap … EXIT，不影響結束碼）。
     /// 回報寫在 { } 裡並把 fd 2、3 導到 /dev/null，set -x 的追蹤才不會顯示這一段。
-    func prefixedLine(_ command: String, nonce: String, variables names: [String] = []) -> String {
+    func prefixedLine(_ command: String, nonce: String, variables names: [String] = [], sourcing: Bool = false) -> String {
         // 每個變數回報三項：名稱、狀態（v 一般、x 已匯出、u 不存在、o 其他：唯讀、陣列…）、值
         let vars = names.filter(Self.isValidVariableName).map { n in
             let item = { (state: String) in "\\printf '\\037%s\\037%s\\037%s' \(n) \(state) \"${\(n)-}\"" }
             return "case \"$(\\typeset -p \(n) 2>/dev/null)\" in '') \(item("u"));; 'declare -- '*|'typeset \(n)='*|'typeset -g \(n)='*) \(item("v"));; "
                 + "'declare -x '*|'export \(n)='*|'typeset -x \(n)='*|'typeset -gx \(n)='*) \(item("x"));; *) \(item("o"));; esac; "
         }.joined()
-        let report = "{ \\set +xu; \\printf '\\036\(nonce)\\037%s\\037%s' \"$PWD\" \"$OLDPWD\"; \(vars)\\printf '\\036'; } 2>/dev/null 3>/dev/null"
+        let changed = sourcing && shell == .bash ? Self.changedVariablesReport : ""
+        let report = "{ \\set +xu; \\printf '\\036\(nonce)\\037%s\\037%s' \"$PWD\" \"$OLDPWD\"; \(vars)\(changed)\\printf '\\036'; } 2>/dev/null 3>/dev/null"
         let trap = "trap " + ShellQuote.quote(report) + " EXIT"
+        let snapshot = sourcing && shell == .bash ? [Self.variablesSnapshot] : []
         // 先到上一個位置再到目前位置，cd - 才知道要回哪裡（zsh 不看 OLDPWD 變數，不能直接設定）
-        guard let previous else { return prefixed(command, setup: ["unset OLDPWD", trap]) }
-        return "cd -- \(ShellQuote.quote(previous)) 2>/dev/null\n" + prefixed(command, setup: [trap])
+        guard let previous else { return prefixed(command, setup: ["unset OLDPWD", trap], snapshot: snapshot) }
+        return "cd -- \(ShellQuote.quote(previous)) 2>/dev/null\n" + prefixed(command, setup: [trap], snapshot: snapshot)
     }
 
     public func close() async { await runner.close() }
@@ -196,7 +202,22 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
     /// ```
     public func prefixed(_ command: String) -> String { prefixed(command, setup: []) }
 
-    private func prefixed(_ command: String, setup: [String], options: Bool = true) -> String {
+    /// source 之前記下所有變數的名稱與內容（在 App 記住的變數、別名設定好之後，set -x 之前）
+    static let variablesSnapshot = "__vt_names=$(compgen -v); __vt_before=$(declare -p)"
+
+    /// shell 內部會自己改變的變數，source 之後不回報
+    private static let internalVariables = "__vt_*|BASH*|FUNCNAME|PIPESTATUS|_|RANDOM|SRANDOM|SECONDS|LINENO|EPOCHSECONDS|EPOCHREALTIME|HISTCMD|OLDPWD|PWD|COLUMNS|LINES|OPTIND|OPTERR|GROUPS|DIRSTACK|COMP_WORDBREAKS|SHLVL"
+
+    /// 結束時回報 source 改變的變數：內容和 declare -p 記下的不同的（新增或改變），以及原本有、現在沒有的（移除）
+    static let changedVariablesReport =
+        "for __vt_n in $(compgen -v); do case $__vt_n in \(internalVariables)) continue;; esac; "
+        + "__vt_d=$(declare -p \"$__vt_n\"); case $'\\n'\"$__vt_before\"$'\\n' in *$'\\n'\"$__vt_d\"$'\\n'*) continue;; esac; "
+        + "case $__vt_d in 'declare -- '*) __vt_s=v;; 'declare -x '*) __vt_s=x;; *) __vt_s=o;; esac; "
+        + "\\printf '\\037%s\\037%s\\037%s' \"$__vt_n\" $__vt_s \"${!__vt_n-}\"; done; "
+        + "for __vt_n in $__vt_names; do case $__vt_n in \(internalVariables)) continue;; esac; "
+        + "declare -p \"$__vt_n\" >/dev/null 2>&1 || \\printf '\\037%s\\037u\\037' \"$__vt_n\"; done; "
+
+    private func prefixed(_ command: String, setup: [String], snapshot: [String] = [], options: Bool = true) -> String {
         let (cwd, aliases, trace, nounset, noclobber, variables, unset) = lock.withLock { (_cwd, _aliases, _trace && options, _nounset && options, _noclobber && options, _variables, _unset) }
         let cd = "cd -- \(ShellQuote.quote(cwd)) || exit 1"
         // HISTSIZE、HISTFILE… 只有互動的 bash 才有（~/.bashrc 通常會設定）：指令用到時才問一次，結果和真的登入時相同
@@ -216,6 +237,7 @@ public final class ShellSession: CommandRunner, @unchecked Sendable {
             if shell == .bash { lines.append("shopt -s expand_aliases") }
             lines += aliases.map(\.definition)
         }
+        lines += snapshot
         if noclobber {
             // zsh 開啟 noclobber 後，>> 也不能建立新檔案；改成和 bash 相同
             if shell == .zsh { lines.append("setopt appendcreate") }

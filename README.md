@@ -6,8 +6,8 @@
 - 先從 SSH 登入開始，接著是 docker 拼塊（查看容器），再用管線拼塊串接 `grep`、`cat`、`sed`… 擷取需要的資訊。
 - 擷取到的結果可以：留在畫面上的輸出紀錄、存成 app 內的筆記、存回遠端伺服器的檔案（需確認）、把拼好的指令存起來下次一鍵執行。
 
-> 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（管線、輸出紀錄）、「這台 Mac」（本機 zsh）、目錄與說明拼塊、檔案與文字拼塊（共 26 種，記住目前位置）、終端機分頁（⌘T，可同時執行）、dd／od／終端機裝置拼塊（共 29 種，終端機裝置用 pty）、Shell 設定拼塊（共 33 種：別名、set -x、type／which、拆解參數）與執行中的鍵盤輸入（回答 rm -i）、一行多個指令與背景執行（共 38 種：; && || &、sleep）、變數、子 shell 與 PS1 提示字元（共 41 種）、內嵌 $( ) 與 set -u（共 43 種）、歷史紀錄與重複執行（共 45 種，輸出紀錄可以放回拼塊）、萬用字元 * ? [ ] 與刪除前列出符合的檔案、錯誤訊息（2>、2>&1）與保護檔案（noclobber）（共 47 種）、過濾拼塊 cut／tr／comm／tee 與 who、ifconfig（共 53 種）、find／locate／updatedb／gzip／bzip2／date／cal（共 60 種）、正規表示式（grep -G／-E／-P／-w、sed 分組、sed -i、rename g／i／-n、!…:s/舊/新，共 61 種）。
-> 進行中：以 *Linux Fundamentals*（linuxfun）課本的練習題為驗收標準擴充拼塊；第 8～21 章共 167 題已能用拼塊完成（[`exercises/`](exercises/)）。
+> 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（管線、輸出紀錄）、「這台 Mac」（本機 zsh）、目錄與說明拼塊、檔案與文字拼塊（共 26 種，記住目前位置）、終端機分頁（⌘T，可同時執行）、dd／od／終端機裝置拼塊（共 29 種，終端機裝置用 pty）、Shell 設定拼塊（共 33 種：別名、set -x、type／which、拆解參數）與執行中的鍵盤輸入（回答 rm -i）、一行多個指令與背景執行（共 38 種：; && || &、sleep）、變數、子 shell 與 PS1 提示字元（共 41 種）、內嵌 $( ) 與 set -u（共 43 種）、歷史紀錄與重複執行（共 45 種，輸出紀錄可以放回拼塊）、萬用字元 * ? [ ] 與刪除前列出符合的檔案、錯誤訊息（2>、2>&1）與保護檔案（noclobber）（共 47 種）、過濾拼塊 cut／tr／comm／tee 與 who、ifconfig（共 53 種）、find／locate／updatedb／gzip／bzip2／date／cal（共 60 種）、正規表示式（grep -G／-E／-P／-w、sed 分組、sed -i、rename g／i／-n、!…:s/舊/新，共 61 種）、script（chmod、./、bash -x、source，共 63 種）。
+> 進行中：以 *Linux Fundamentals*（linuxfun）課本的練習題為驗收標準擴充拼塊；第 8～21、23 章共 174 題（第 22 章 vi 跳過）已能用拼塊完成（[`exercises/`](exercises/)）。
 
 ## 開發環境
 
@@ -117,3 +117,4 @@ xcodebuild -project VisualTerminal.xcodeproj -scheme VisualTerminal -destination
 | 14 | **過濾拼塊**（以 linuxfun 第 19 章 8 題為驗收）：14a 宣告、14b 指令、14c tee 的確認、14d 參數畫面 | 用拼塊重組 8 題逐字比對＋在伺服器上實作；課本 19.3～19.11 的例子比對輸出；用 WorkspaceTabs 做完 8 題；全部舊驗收重跑 | 每步都 **1 輪**（一次成功） | **93/93**，8 題全過；審查與回歸 0 個錯誤 | 0 次 | 約 48 分鐘（4 步） | [14-filter-blocks.md](evaluation/14-filter-blocks.md) |
 | 15 | **尋找、壓縮、日期拼塊**（以 linuxfun 第 20 章 10 題為驗收）：15a 宣告、15b 指令、15c find 動作的確認、15d 參數畫面 | 用拼塊重組 10 題逐字比對＋在伺服器上實作；壓縮還原；用 WorkspaceTabs 做完 10 題；find 刪除前列出檔案、逐一詢問；全部舊驗收重跑 | 每步都 **1 輪**（一次成功） | **103/103**（修正後），10 題全過 | 3 處小修正 | 約 74 分鐘（4 步） | [15-tool-blocks.md](evaluation/15-tool-blocks.md) |
 | 16 | **正規表示式拼塊**（以 linuxfun 第 21 章例子 11 題為驗收）：16a 宣告、16b 指令、16c 重複執行的取代、16d 參數畫面 | 用拼塊重組 11 題逐字比對＋在伺服器上實作；用 WorkspaceTabs 做完 11 題；取代失敗、只預覽、修改檔案前確認；全部舊驗收重跑 | 每步都 **1 輪**（一次成功） | **72/72**，11 題全過 | 1 處小修正 | 約 74 分鐘（4 步） | [16-regex-blocks.md](evaluation/16-regex-blocks.md) |
+| 17 | **script 拼塊**（以 linuxfun 第 23 章 7 題為驗收）：17a 宣告、17b 指令、17c source 記住變數、17d 參數畫面 | 用拼塊重組 7 題逐字比對＋在伺服器上實作；用 WorkspaceTabs 做完 7 題；source 改變、匯出、移除變數與 cd，管線與直接執行不記住；全部舊驗收重跑 | 每步都 **1 輪**（一次成功） | **68/68**，7 題全過 | 0 次 | 約 73 分鐘（4 步） | [17-script-blocks.md](evaluation/17-script-blocks.md) |

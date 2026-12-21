@@ -488,6 +488,29 @@ extension Block {
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
             cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             return cmd
+        case .changeMode:
+            let cleaned = cleanedPaths
+            guard !cleaned.isEmpty else { return nil }
+            let permissions = (modeRead ? "r" : "") + (modeWrite ? "w" : "") + (modeExecute ? "x" : "")
+            // 加上、拿掉至少要選一種；設成（=）可以都不選（拿掉全部）
+            guard !permissions.isEmpty || modeOperation == .assign else { return nil }
+            var cmd = "chmod " + modeWho.letter + modeOperation.symbol + permissions
+            if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
+            cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
+            return cmd
+        case .runScript:
+            let p = path.trimmingCharacters(in: .whitespaces)
+            guard !p.isEmpty, !p.contains("\n") else { return nil }
+            // 直接執行與 . 要有路徑（沒有 / 時加上 ./，課本的寫法）；- 開頭的檔名也加上 ./，才不會被當成選項
+            let local = p.contains("/") ? p : "./" + p
+            let safe = p.hasPrefix("-") ? "./" + p : p
+            switch scriptMode {
+            case .direct: return ShellQuote.path(local)
+            case .bash: return "bash " + ShellQuote.path(safe)
+            case .trace: return "bash -x " + ShellQuote.path(safe)
+            case .source: return "source " + ShellQuote.path(safe)
+            case .dot: return ". " + ShellQuote.path(local)
+            }
         }
     }
 
