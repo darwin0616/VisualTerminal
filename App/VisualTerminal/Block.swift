@@ -99,6 +99,15 @@ struct Block: Identifiable, Equatable, Sendable {
     var calendarMode: CalendarMode = .current
     var calendarMonth = 1
     var calendarYear = Calendar.current.component(.year, from: Date())
+    var regexSyntax: RegexSyntax = .extended   // 搜尋（使用正規表示式時）、取代、修改檔案內容（replaceRegex 時）
+    var wholeWord = false              // 搜尋：只找完整的單字（-w）
+    var replaceRegex = false           // 取代、修改檔案內容、批次改名：「找」是正規表示式，「換成」可以用 & 與 \1
+    var replaceIgnoreCase = false      // 取代、修改檔案內容（I）、批次改名（i）：不分大小寫
+    var renameAll = false              // 批次改名：每一個都換（g）
+    var renamePreview = false          // 批次改名：只顯示會怎麼改，不改名（-n）
+    var substituteOn = false           // 重複執行：取代文字（:s/舊/新）
+    var substituteOld = ""
+    var substituteNew = ""
 
     init(kind: BlockKind) {
         self.id = UUID()
@@ -143,7 +152,7 @@ struct Block: Identifiable, Equatable, Sendable {
     var usesWildcards: Bool {
         switch kind {
         case .readFile where readMode == .redirect: return false
-        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump, .findFiles, .compress, .decompress: return true
+        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump, .findFiles, .compress, .decompress, .editFile: return true
         default: return false
         }
     }
@@ -204,16 +213,21 @@ struct Block: Identifiable, Equatable, Sendable {
             if !historyLimited { return .history(nil) }
             return count < 1 ? nil : .history(count)
         case .historyRepeat:
+            let base: HistoryEvent
             switch repeatMode {
             case .last:
-                return .again(.last)
+                base = .last
             case .number:
-                return repeatNumber < 1 ? nil : .again(.number(repeatNumber))
+                guard repeatNumber >= 1 else { return nil }
+                base = .number(repeatNumber)
             case .prefix, .containing:
                 let t = repeatText.trimmingCharacters(in: .whitespaces)
                 if t.isEmpty || t.contains("\n") { return nil }
-                return repeatMode == .prefix ? .again(.prefix(t)) : .again(.containing(t))
+                base = repeatMode == .prefix ? .prefix(t) : .containing(t)
             }
+            if !substituteOn { return .again(base) }
+            guard HistoryEvent.isValidSubstitution(substituteOld, substituteNew) else { return nil }
+            return .again(.substitute(base, substituteOld, substituteNew))
         default:
             return nil
         }

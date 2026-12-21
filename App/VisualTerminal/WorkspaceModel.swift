@@ -318,15 +318,32 @@ final class WorkspaceModel {
     /// 重複執行舊的指令：把當時的拼塊放回拼塊區再執行，所以寫入與刪除一樣會先確認
     private func repeatCommand(_ event: HistoryEvent) {
         guard let found = history.find(event) else {
-            var entry = LogEntry(command: event.description, directory: cwdDisplay)
-            entry.output = "\(event)：找不到符合的指令（event not found）\n"
-            entry.exitCode = 1
-            entry.running = false
-            log.append(entry)
+            logFailure(event.description, "\(event)：找不到符合的指令（event not found）")
+            return
+        }
+        if case .substitute(_, let old, let new) = event {
+            guard let target = event.applying(to: found.command) else {
+                logFailure(event.description, "\(event)：「\(found.command)」裡沒有「\(old)」（substitution failed）")
+                return
+            }
+            guard let changed = blocksSubstituting(found.item, old, new), pipelineDisplay(changed) == target else {
+                logFailure(event.description, "\(event)：無法在拼塊裡套用這個取代，結果應該是「\(target)」")
+                return
+            }
+            blocks = changed
+            run()
             return
         }
         blocks = found.item.map { $0.copied() }
         run()
+    }
+
+    private func logFailure(_ command: String, _ message: String) {
+        var entry = LogEntry(command: command, directory: cwdDisplay)
+        entry.output = message + "\n"
+        entry.exitCode = 1
+        entry.running = false
+        log.append(entry)
     }
 
     /// 把某一筆紀錄當時的拼塊放回拼塊區（不執行）

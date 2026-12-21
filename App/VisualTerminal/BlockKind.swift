@@ -37,6 +37,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case errorOutput, overwriteGuard
     case cutColumns, translate, compareLines, tee, onlineUsers, networkInfo
     case findFiles, locateFiles, updateIndex, compress, decompress, showDate, calendar
+    case editFile
 
     var id: String { rawValue }
 
@@ -57,6 +58,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .onlineUsers, .networkInfo: return .source
         case .findFiles, .locateFiles, .updateIndex, .compress, .decompress: return .file
         case .showDate, .calendar: return .source
+        case .editFile: return .file
         }
     }
 
@@ -69,7 +71,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
              .splitArguments, .commandType, .alias,
              .variable, .listVariables, .childShell,
              .onlineUsers, .networkInfo,
-             .findFiles, .locateFiles, .updateIndex, .compress, .decompress, .showDate, .calendar:
+             .findFiles, .locateFiles, .updateIndex, .compress, .decompress, .showDate, .calendar,
+             .editFile:
             return true
         case .wait: return true
         default: return false
@@ -86,7 +89,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     var isWrite: Bool {
         switch self {
         case .makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes,
-             .updateIndex, .compress, .decompress: return true
+             .updateIndex, .compress, .decompress, .editFile: return true
         default: return false
         }
     }
@@ -210,6 +213,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .decompress: return "解壓縮"
         case .showDate: return "日期時間（date）"
         case .calendar: return "月曆（cal）"
+        case .editFile: return "修改檔案內容（sed -i）"
         }
     }
 
@@ -275,6 +279,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .decompress: return "shippingbox"
         case .showDate: return "clock"
         case .calendar: return "calendar"
+        case .editFile: return "pencil.and.list.clipboard"
         }
     }
 
@@ -340,6 +345,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .decompress: return "還原壓縮過的檔案（gunzip、bunzip2）"
         case .showDate: return "顯示伺服器的日期與時間，可以指定格式"
         case .calendar: return "顯示某個月或某一年的月曆"
+        case .editFile: return "直接在檔案裡取代文字，不用另外存檔"
         }
     }
 }

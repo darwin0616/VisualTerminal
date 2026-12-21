@@ -231,7 +231,7 @@ func pipelineNormalized(_ blocks: [Block]) -> [Block] {
 func pipelineIsWrite(_ blocks: [Block]) -> Bool {
     for segment in pipelineSegments(blocks) {
         guard let first = segment.blocks.first else { continue }
-        if first.kind.isWrite { return true }
+        if first.kind.isWrite && !(first.kind == .rename && first.renamePreview) { return true }
         if let last = segment.blocks.last, last.kind.isSink { return true }
         if segment.blocks.contains(where: { $0.kind == .errorOutput && $0.errorMode == .file }) { return true }
         if segment.blocks.contains(where: { $0.kind == .tee }) { return true }
@@ -314,4 +314,42 @@ func matchedFilesSummary(_ files: [String]) -> String {
         lines.append("注意：有檔名以 - 開頭，會被當成選項。")
     }
     return lines.joined(separator: "\n")
+}
+
+private func replaceFirstOccurrence(_ s: String?, old: String, new: String) -> String? {
+    guard let s, let range = s.range(of: old) else { return nil }
+    return s.replacingCharacters(in: range, with: new)
+}
+
+/// 重複執行的取代（!l:s/1/3）：依序看每一個拼塊，每個拼塊依序看這些文字欄位：
+/// paths 的每一個、path、text、replacement、source。
+/// 第一個包含 old 的欄位，把其中第一個 old 換成 new，其他都不變；都沒有包含時是 nil。回傳的拼塊都用 copied()
+func blocksSubstituting(_ blocks: [Block], _ old: String, _ new: String) -> [Block]? {
+    guard !old.isEmpty else { return nil }
+    var result = blocks.map { $0.copied() }
+    for i in result.indices {
+        for j in result[i].paths.indices {
+            if let r = replaceFirstOccurrence(result[i].paths[j], old: old, new: new) {
+                result[i].paths[j] = r
+                return result
+            }
+        }
+        if let r = replaceFirstOccurrence(result[i].path, old: old, new: new) {
+            result[i].path = r
+            return result
+        }
+        if let r = replaceFirstOccurrence(result[i].text, old: old, new: new) {
+            result[i].text = r
+            return result
+        }
+        if let r = replaceFirstOccurrence(result[i].replacement, old: old, new: new) {
+            result[i].replacement = r
+            return result
+        }
+        if let r = replaceFirstOccurrence(result[i].source, old: old, new: new) {
+            result[i].source = r
+            return result
+        }
+    }
+    return nil
 }

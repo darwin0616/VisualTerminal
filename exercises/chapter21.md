@@ -1,0 +1,25 @@
+# 第 21 章 regular expressions（課本 21.2～21.5 的例子，11 題）
+
+- 來源：*Linux Fundamentals*（Paul Cobbaut，linuxfun.pdf）第 21 章。這一章沒有練習題，所以把 21.2～21.5（grep、rename、sed、bash 歷史紀錄）的例子分成 11 題，比對課本的輸出。
+- 執行方式：`.build/debug/vt-exercises 21 --trust`（測試伺服器 127.0.0.1:2222）
+- 在家目錄建立 `names`、`list`、`list2`、`text`、`ren/`（課本 rename 用的檔案），第 11 題建立 `hist/`；結束時刪除，已經有同名檔案時不會開始。
+- 和課本不同的地方：
+  - App 產生的 `sed`、`rename` 參數只有在需要時才加引號，例如 `rename s/TXT/text/ *`，作用相同。
+  - 分隔字元由 App 自動選（內容有 / 時改用 |），所以不示範 `s:Sun:Mon:`、`s_\s_ _g` 這類寫法。
+  - 課本的 `!2092:s/1/2` 用歷史編號，這裡改成 `!!:s/3/2`。
+
+## 目前狀態：核心 11/11、拼塊 11/11（`vt-regex-blocks`，見 [`evaluation/16-regex-blocks.md`](../evaluation/16-regex-blocks.md)）
+
+| # | 題目 | 課本解答 | 實際執行的操作 | 結果 |
+|---|---|---|---|---|
+| 1 | 搜尋一個字元、兩個連在一起的字元。<br><sub>搜尋拼塊是過濾，前面接「讀取檔案」；課本分大小寫，所以關掉「不分大小寫」</sub> | `grep u names → Laura`<br>`grep e names → Valentina`<br>`grep i names → Tania Valentina`<br>`grep a names → 全部`<br>`grep ia names → Tania`<br>`grep in names → Valentina` | `cat names \| grep -F -- u`<br>`cat names \| grep -F -- e`<br>`cat names \| grep -F -- i`<br>`cat names \| grep -F -- a`<br>`cat names \| grep -F -- ia`<br>`cat names \| grep -F -- in` | ✅ |
+| 2 | 其中一個（\|）：ERE 直接用，BRE 要寫成 \\\|。<br><sub>新選項：正規表示式的種類（-G、-E、-P）</sub> | `grep -E 'i\|a' list → Tania Laura`<br>`grep -G 'i\|a' list → （沒有）`<br>`grep -G 'i\\|a' list → Tania Laura` | `cat list \| grep -E -- 'i\|a'`<br>`cat list \| grep -G -- 'i\|a'`<br>`cat list \| grep -G -- 'i\\|a'` | ✅ |
+| 3 | * 是零個以上、+ 是一個以上。 | `grep -E 'o*' list2`<br>`grep -E 'o+' list2` | `cat list2 \| grep -E -- 'o*'`<br>`cat list2 \| grep -E -- o+` | ✅ |
+| 4 | $ 是行尾、^ 是行首（加引號，避免 shell 處理 $）。 | `grep a$ names → Tania Laura Valentina`<br>`grep r$ names → Fleur Floor`<br>`grep ^Val names → Valentina`<br>`grep ^F names → Fleur Floor` | `cat <<'EOF' > names`<br>`Tania`<br>`Laura`<br>`Valentina`<br>`Fleur`<br>`Floor`<br>`EOF`<br>`cat names \| grep -G -- 'a$'`<br>`cat names \| grep -G -- 'r$'`<br>`cat names \| grep -G -- '^Val'`<br>`cat names \| grep -G -- '^F'` | ✅ |
+| 5 | \b 是單字的邊界；grep -w 只找完整的單字。<br><sub>新選項：整個單字（-w）</sub> | `grep over text → 3 行`<br>`grep '\bover\b' text → 2 行`<br>`grep -w over text → 2 行` | `cat text \| grep -F -- over`<br>`cat text \| grep -G -- '\bover\b'`<br>`cat text \| grep -w -F -- over` | ✅ |
+| 6 | rename 's/字串/新字串/' 只換第一個。 | `rename 's/TXT/text/' *`<br>`rename 's/text/txt/' *.text`<br>`touch atxt.txt`<br>`rename 's/txt/problem/' atxt.txt` | `cd ren`<br>`rename s/TXT/text/ *`<br>`rename s/text/txt/ *.text`<br>`ls`<br>`touch atxt.txt`<br>`rename s/txt/problem/ atxt.txt`<br>`ls` | ✅ |
+| 7 | g 全部換、i 不分大小寫、$ 只換結尾；-n 只顯示不改名。<br><sub>新選項：正規表示式、全部（g）、不分大小寫（i）、只預覽（-n）。File::Rename 2.01 預覽的格式是 rename(舊, 新)</sub> | `rename -n 's/TXT/txt/g' aTXT.TXT`<br>`rename 's/.text/.txt/i' *`<br>`rename 's/.txt$/.TXT/' *.txt` | `touch aTXT.TXT`<br>`rename -n s/TXT/txt/g aTXT.TXT`<br>`touch file1.text file2.TEXT file3.txt`<br>`rename s/.text/.txt/i *`<br>`touch really.txt.txt`<br>`rename 's/.txt$/.TXT/' *.txt`<br>`ls *.TXT`<br>`cd ..` | ✅ |
+| 8 | sed 取代資料流裡的字串；sed -i 直接修改檔案。<br><sub>新拼塊「修改檔案內容」（sed -i）。分隔字元由 App 自動選（內容有 / 時改用 \|），所以不示範 s:Sun:Mon:</sub> | `echo Sunday \| sed 's/Sun/Mon/'`<br>`echo Sunday \| sed 's:Sun:Mon:'`<br>`sed -i 's/Sun/Mon/' today` | `echo Sunday \| sed s/Sun/Mon/`<br>`echo Sunday > today`<br>`sed -i s/Sun/Mon/ today`<br>`cat today` | ✅ |
+| 9 | & 是找到的字串、\(\) 分組後用 \1 引用、. 是任何字元。<br><sub>取代拼塊的新選項：使用正規表示式（基本 BRE）</sub> | `sed 's/Sun/&&/' → SunSunday`<br>`sed 's/day/&&/' → Sundayday`<br>`sed 's_\(Sun\)_\1ny_' → Sunnyday`<br>`sed 's_\(Sun\)_\1ny \1_' → Sunny Sunday`<br>`sed 's/....-..-../YYYY-MM-DD/'`<br>`sed 's/\(....\)-\(..\)-\(..\)/\1+\2+\3/' → 2014+04+01`<br>`… /\3:\2:\1/ → 01:04:2014` | `echo Sunday \| sed 's/Sun/&&/'`<br>`echo Sunday \| sed 's/day/&&/'`<br>`echo Sunday \| sed 's/\(Sun\)/\1ny/'`<br>`echo Sunday \| sed 's/\(Sun\)/\1ny \1/'`<br>`echo 2014-04-01 \| sed s/....-..-../YYYY-MM-DD/`<br>`echo abcd-ef-gh \| sed s/....-..-../YYYY-MM-DD/`<br>`echo 2014-04-01 \| sed 's/\(....\)-\(..\)-\(..\)/\1+\2+\3/'`<br>`echo 2014-04-01 \| sed 's/\(....\)-\(..\)-\(..\)/\3:\2:\1/'` | ✅ |
+| 10 | \s 空白、? 可有可無、{3} 剛好 3 次、{2,3} 2 到 3 次。 | `echo -e 'today\tis\twarm' \| sed 's_\s_ _g'`<br>`grep -E 'ooo?' list2`<br>`sed 's/ooo\?/A/'`<br>`grep -E 'o{3}' list2`<br>`sed 's/o\{3\}/A/'`<br>`grep -E 'o{2,3}' list2`<br>`grep 'o\{2,3\}' list2`<br>`sed 's/o\{2,3\}/A/'` | `echo -e 'today\tis\twarm' \| sed 's/\s/ /g'`<br>`cat list2 \| grep -E -- 'ooo?'`<br>`cat list2 \| sed 's/ooo\?/A/'`<br>`cat list2 \| grep -E -- 'o{3}'`<br>`cat list2 \| sed 's/o\{3\}/A/'`<br>`cat list2 \| grep -E -- 'o{2,3}'`<br>`cat list2 \| grep -G -- 'o\{2,3\}'`<br>`cat list2 \| sed 's/o\{2,3\}/A/'` | ✅ |
+| 11 | 重複執行時取代文字：!l:s/1/3。<br><sub>「重複執行」的新選項：取代文字。課本第二個例子用編號 !2092:s/1/2，這裡改成 !!:s/3/2（編號會隨前面的操作改變）</sub> | `mkdir hist; cd hist/; touch file1 file2 file3`<br>`ls -l file1`<br>`!l`<br>`!l:s/1/3`<br>`!2092`<br>`!2092:s/1/2` | `mkdir hist`<br>`cd hist`<br>`touch file1 file2 file3`<br>`ls -l file1`<br>`!l`<br>`!l:s/1/3`<br>`!!:s/3/2`<br>`cd ..` | ✅ |

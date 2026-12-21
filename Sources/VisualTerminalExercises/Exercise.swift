@@ -173,7 +173,12 @@ public func runChapter(_ chapter: Chapter, on runner: any CommandRunner,
         case .history(let n): r.output = history.listing(n); r.exitCode = 0
         case .again(let event):
             guard let found = history.find(event) else { r.error = "\(event): event not found"; return }
-            try await perform(found.item, into: &r)
+            if case .substitute = event {   // 取代後的指令照一般指令執行（也會記進歷史紀錄）
+                guard let changed = event.applying(to: found.command) else { r.error = "\(event): substitution failed"; return }
+                try await perform(.run(changed), into: &r)
+            } else {
+                try await perform(found.item, into: &r)
+            }
         case .cd(let t): try await session.changeDirectory(t)
         case .pushd(let p): r.stack = try await session.pushDirectory(p).map(session.display)
         case .popd: r.stack = try await session.popDirectory().map(session.display)

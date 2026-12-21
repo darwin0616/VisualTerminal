@@ -63,7 +63,16 @@ extension Block {
             var cmd = "grep"
             if ignoreCase { cmd += " -i" }
             if invert { cmd += " -v" }
-            cmd += useRegex ? " -E" : " -F"
+            if wholeWord { cmd += " -w" }
+            if useRegex {
+                switch regexSyntax {
+                case .basic: cmd += " -G"
+                case .extended: cmd += " -E"
+                case .perl: cmd += " -P"
+                }
+            } else {
+                cmd += " -F"
+            }
             if contextMode != .none {
                 guard contextLines >= 1 else { return nil }
                 switch contextMode {
@@ -76,9 +85,8 @@ extension Block {
             cmd += " -- " + ShellQuote.quote(text)
             return cmd
         case .replace:
-            guard !text.isEmpty else { return nil }
-            let pattern = "s/" + escapeFind(text) + "/" + escapeReplacement(replacement) + (replaceAll ? "/g" : "/")
-            return "sed " + ShellQuote.quote(pattern)
+            guard let args = sedArguments else { return nil }
+            return "sed " + args
         case .head:
             guard count >= 1 else { return nil }
             return "head -n \(count)"
@@ -238,23 +246,30 @@ extension Block {
             guard !text.isEmpty else { return nil }
             let cleaned = cleanedPaths
             guard !cleaned.isEmpty else { return nil }
-            var find = ""
-            for ch in text {
-                if "\\\\/.*+?()[]{}^$|".contains(ch) {
-                    find.append("\\")
+            let flags = (renameAll ? "g" : "") + (replaceIgnoreCase ? "i" : "")
+            let expr: String
+            if replaceRegex {
+                guard let e = RegexScript.substitution(text, replacement, flags: flags) else { return nil }
+                expr = e
+            } else {
+                var find = ""
+                for ch in text {
+                    if "\\\\/.*+?()[]{}^$|".contains(ch) {
+                        find.append("\\")
+                    }
+                    find.append(ch)
                 }
-                find.append(ch)
-            }
-            if onlyAtEnd { find += "$" }
-            var repl = ""
-            for ch in replacement {
-                if "\\\\/$@&".contains(ch) {
-                    repl.append("\\")
+                if onlyAtEnd { find += "$" }
+                var repl = ""
+                for ch in replacement {
+                    if "\\\\/$@&".contains(ch) {
+                        repl.append("\\")
+                    }
+                    repl.append(ch)
                 }
-                repl.append(ch)
+                expr = "s/" + find + "/" + repl + "/" + flags
             }
-            let expr = "s/" + find + "/" + repl + "/"
-            var cmd = "rename " + ShellQuote.quote(expr)
+            var cmd = "rename" + (renamePreview ? " -n" : "") + " " + ShellQuote.quote(expr)
             if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
             cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
             return cmd
@@ -466,7 +481,26 @@ extension Block {
                 guard (1...9999).contains(calendarYear), (1...12).contains(calendarMonth) else { return nil }
                 return "cal " + String(calendarMonth) + " " + String(calendarYear)
             }
+        case .editFile:
+            let cleaned = cleanedPaths
+            guard !cleaned.isEmpty, let args = sedArguments else { return nil }
+            var cmd = "sed -i " + args
+            if cleaned.contains(where: { $0.hasPrefix("-") }) { cmd += " --" }
+            cmd += " " + cleaned.map { pathArgument($0) }.joined(separator: " ")
+            return cmd
         }
+    }
+
+    /// sed 後面的參數，給「取代」與「修改檔案內容」共用
+    var sedArguments: String? {
+        guard !text.isEmpty else { return nil }
+        let flags = (replaceAll ? "g" : "") + (replaceIgnoreCase ? "I" : "")
+        if replaceRegex {
+            if regexSyntax == .perl { return nil }
+            guard let script = RegexScript.substitution(text, replacement, flags: flags) else { return nil }
+            return (regexSyntax == .extended ? "-E " : "") + ShellQuote.quote(script)
+        }
+        return ShellQuote.quote("s/" + escapeFind(text) + "/" + escapeReplacement(replacement) + "/" + flags)
     }
 
     /// find 的起點與條件，不包含動作；沒填完是 nil

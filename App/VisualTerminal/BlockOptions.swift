@@ -393,3 +393,17 @@ enum CalendarMode: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+enum RegexSyntax: String, CaseIterable, Identifiable, Sendable {
+    case basic, extended, perl
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .basic: return "基本（BRE）"
+        case .extended: return "延伸（ERE）"
+        case .perl: return "Perl（PCRE）"
+        }
+    }
+}

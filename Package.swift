@@ -52,6 +52,8 @@ let package = Package(
         .executableTarget(name: "vt-filter-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         // 驗收第 20 章的尋找、壓縮、日期、月曆拼塊（符號連結）
         .executableTarget(name: "vt-tool-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
+        // 驗收第 21 章的正規表示式選項（符號連結）
+        .executableTarget(name: "vt-regex-blocks", dependencies: ["VisualTerminalCore", "VisualTerminalExercises"]),
         .testTarget(name: "VisualTerminalCoreTests", dependencies: ["VisualTerminalCore"]),
     ]
 )

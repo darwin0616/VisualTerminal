@@ -6,6 +6,8 @@ public enum HistoryEvent: Sendable, Equatable, CustomStringConvertible {
     case number(Int)          // !55   第 55 個指令
     case prefix(String)       // !e    最近一個以 e 開頭的指令
     case containing(String)   // !?42  最近一個包含 42 的指令（和 Ctrl-r 搜尋相同）
+    /// !l:s/1/3  找到的指令裡，第一個 1 換成 3（第 21 章）。舊文字與新文字不能有 / 或換行
+    indirect case substitute(HistoryEvent, String, String)
 
     public var description: String {
         switch self {
@@ -13,7 +15,20 @@ public enum HistoryEvent: Sendable, Equatable, CustomStringConvertible {
         case .number(let n): return "!\(n)"
         case .prefix(let s): return "!" + s
         case .containing(let s): return "!?" + s
+        case .substitute(let e, let old, let new): return e.description + ":s/" + old + "/" + new
         }
+    }
+
+    /// 套用到找到的指令：一般就是原本的指令；取代時換掉第一個舊文字，找不到時是 nil（bash 的 substitution failed）
+    public func applying(to command: String) -> String? {
+        guard case .substitute(_, let old, let new) = self else { return command }
+        guard !old.isEmpty, let r = command.range(of: old) else { return nil }
+        return command.replacingCharacters(in: r, with: new)
+    }
+
+    /// 取代的文字可以用在 :s/舊/新 裡
+    public static func isValidSubstitution(_ old: String, _ new: String) -> Bool {
+        !old.isEmpty && !(old + new).contains("/") && !(old + new).contains("\n")
     }
 }
 
@@ -50,6 +65,7 @@ public struct CommandHistory<Item: Sendable>: Sendable {
         case .number(let n): return entries.last { $0.number == n }
         case .prefix(let s): return s.isEmpty ? nil : entries.last { $0.command.hasPrefix(s) }
         case .containing(let s): return s.isEmpty ? nil : entries.last { $0.command.contains(s) }
+        case .substitute(let e, _, _): return find(e)
         }
     }
 

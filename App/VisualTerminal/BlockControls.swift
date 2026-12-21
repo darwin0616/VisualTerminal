@@ -72,7 +72,16 @@ extension BlockCard {
                 .textFieldStyle(.roundedBorder)
             Toggle("不分大小寫", isOn: binding(\.ignoreCase))
             Toggle("排除含有的行", isOn: binding(\.invert))
+            Toggle("整個單字（-w）", isOn: binding(\.wholeWord))
             Toggle("使用正規表示式", isOn: binding(\.useRegex))
+            if block.useRegex {
+                Picker("種類", selection: binding(\.regexSyntax)) {
+                    ForEach(RegexSyntax.allCases, id: \.self) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
             Picker("顯示範圍", selection: binding(\.contextMode)) {
                 ForEach(ContextMode.allCases, id: \.self) { mode in
                     Text(mode.title).tag(mode)
@@ -83,11 +92,7 @@ extension BlockCard {
                 Stepper("前後行數：\(block.contextLines)", value: binding(\.contextLines), in: 1...100)
             }
         case .replace:
-            TextField("找", text: binding(\.text))
-                .textFieldStyle(.roundedBorder)
-            TextField("取代成", text: binding(\.replacement))
-                .textFieldStyle(.roundedBorder)
-            Toggle("每一行的每一個都換（g）", isOn: binding(\.replaceAll))
+            sedControls
         case .head, .tail:
             Stepper("行數：\(block.count)", value: binding(\.count), in: 1...10000)
         case .sort:
@@ -273,7 +278,13 @@ extension BlockCard {
                 .textFieldStyle(.roundedBorder)
             TextField("換成，例如 .backup", text: binding(\.replacement))
                 .textFieldStyle(.roundedBorder)
-            Toggle("只換檔名結尾", isOn: binding(\.onlyAtEnd))
+            Toggle("使用正規表示式（Perl）", isOn: binding(\.replaceRegex))
+            if !block.replaceRegex {
+                Toggle("只換檔名結尾", isOn: binding(\.onlyAtEnd))
+            }
+            Toggle("每一個都換（g）", isOn: binding(\.renameAll))
+            Toggle("不分大小寫（i）", isOn: binding(\.replaceIgnoreCase))
+            Toggle("只預覽，不改名（-n）", isOn: binding(\.renamePreview))
             pathList("要改名的檔案，例如 *.conf", addTitle: "加入")
             Text("需要伺服器有 rename 指令（Debian、Ubuntu 預設有；macOS 沒有）")
                 .font(.caption)
@@ -516,9 +527,21 @@ extension BlockCard {
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("repeatTextField")
             }
+            Toggle("取代文字（:s/舊/新）", isOn: binding(\.substituteOn))
+            if block.substituteOn {
+                HStack {
+                    TextField("舊", text: binding(\.substituteOld))
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("substituteOldField")
+                    Text("→")
+                    TextField("新", text: binding(\.substituteNew))
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("substituteNewField")
+                }
+            }
             if case .again(let event)? = block.directoryAction {
                 if let found = model.history.find(event) {
-                    Text("會執行：" + found.command)
+                    Text(event.applying(to: found.command).map { "會執行：" + $0 } ?? "「\(found.command)」裡沒有要取代的文字")
                         .font(.system(.caption, design: .monospaced))
                         .lineLimit(2)
                 } else {
@@ -734,6 +757,43 @@ extension BlockCard {
                         .frame(width: 80)
                         .accessibilityIdentifier("calendarYearField")
                 }
+            }
+        case .editFile:
+            pathList("要修改的檔案，例如 today、*.conf", addTitle: "加入檔案")
+            sedControls
+            Text("會直接改掉檔案的內容，不會留下備份。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var sedControls: some View {
+        TextField("找", text: binding(\.text))
+            .textFieldStyle(.roundedBorder)
+            .accessibilityIdentifier("sedFindField")
+        TextField("取代成", text: binding(\.replacement))
+            .textFieldStyle(.roundedBorder)
+            .accessibilityIdentifier("sedReplaceField")
+        Toggle("每一行的每一個都換（g）", isOn: binding(\.replaceAll))
+        Toggle("不分大小寫（I）", isOn: binding(\.replaceIgnoreCase))
+        Toggle("使用正規表示式", isOn: binding(\.replaceRegex))
+        if block.replaceRegex {
+            Picker("種類", selection: binding(\.regexSyntax)) {
+                ForEach(RegexSyntax.allCases, id: \.self) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            if block.regexSyntax == .perl {
+                Text("sed 不支援 Perl，請選基本或延伸。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                // 【Claude 修正】畫面上要一個反斜線，Swift 字串裡寫兩個（原本寫了四個）
+                Text(". 任何字元、^ 行首、$ 行尾；換成裡的 & 是找到的文字。基本：\\(…\\) 分組、\\{2,3\\} 次數；延伸：(…)、{2,3}。分組用 \\1、\\2 引用。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
