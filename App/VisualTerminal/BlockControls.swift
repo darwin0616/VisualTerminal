@@ -793,6 +793,10 @@ extension BlockCard {
                 }
             }
             .accessibilityIdentifier("scriptModePicker")
+            pathList("參數，例如 one、*.txt", addTitle: "加入參數")
+            Text("參數依序是 $1、$2…；script 用 read 詢問時，可以在輸出紀錄下方輸入回答。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             switch block.scriptMode {
             case .direct:
                 Text("要先用「變更權限」加上執行（+x）；第一行的 #! 決定用哪個 shell 執行。")

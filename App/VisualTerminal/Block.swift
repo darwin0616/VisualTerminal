@@ -158,7 +158,7 @@ struct Block: Identifiable, Equatable, Sendable {
     var usesWildcards: Bool {
         switch kind {
         case .readFile where readMode == .redirect: return false
-        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump, .findFiles, .compress, .decompress, .editFile, .changeMode: return true
+        case .readFile, .listDirectory, .fileType, .copy, .move, .remove, .rename, .byteDump, .findFiles, .compress, .decompress, .editFile, .changeMode, .runScript: return true
         default: return false
         }
     }

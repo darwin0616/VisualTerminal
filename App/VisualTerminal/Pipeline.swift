@@ -249,7 +249,7 @@ func pipelineIsTerminal(_ blocks: [Block]) -> Bool {
 /// 刪除（rm -i，或 rm 的別名是 rm -i）、執行別名（別名的內容可能會詢問）
 func pipelineAcceptsInput(_ blocks: [Block]) -> Bool {
     if pipelineRunsInBackground(blocks) { return false }
-    return blocks.contains { $0.kind == .remove || $0.kind == .childShell || ($0.kind == .alias && $0.aliasMode == .run) || $0.asksEachFile }
+    return blocks.contains { $0.kind == .remove || $0.kind == .childShell || ($0.kind == .alias && $0.aliasMode == .run) || $0.asksEachFile || $0.kind == .runScript }
 }
 
 /// 這一行會設定、匯出或移除的變數名稱（去掉前後空白；不合法的名稱不列入），執行後由工作階段記住它們的值

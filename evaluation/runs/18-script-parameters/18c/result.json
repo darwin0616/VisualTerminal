@@ -1,0 +1,20 @@
+{
+  "step": "steps/18c-script-arguments-editor.md",
+  "model": "inkling-2-mini",
+  "seed": 42,
+  "ok": true,
+  "rounds": [
+    {
+      "round": 0,
+      "files": [
+        "BlockControls.swift"
+      ],
+      "build_ok": true,
+      "errors": 0,
+      "seconds": 1373.8,
+      "eval_count": 14434,
+      "prompt_eval_count": 15642,
+      "done_reason": "stop"
+    }
+  ]
+}

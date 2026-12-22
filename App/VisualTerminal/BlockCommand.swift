@@ -504,13 +504,17 @@ extension Block {
             // 直接執行與 . 要有路徑（沒有 / 時加上 ./，課本的寫法）；- 開頭的檔名也加上 ./，才不會被當成選項
             let local = p.contains("/") ? p : "./" + p
             let safe = p.hasPrefix("-") ? "./" + p : p
+            let base: String
             switch scriptMode {
-            case .direct: return ShellQuote.path(local)
-            case .bash: return "bash " + ShellQuote.path(safe)
-            case .trace: return "bash -x " + ShellQuote.path(safe)
-            case .source: return "source " + ShellQuote.path(safe)
-            case .dot: return ". " + ShellQuote.path(local)
+            case .direct: base = ShellQuote.path(local)
+            case .bash: base = "bash " + ShellQuote.path(safe)
+            case .trace: base = "bash -x " + ShellQuote.path(safe)
+            case .source: base = "source " + ShellQuote.path(safe)
+            case .dot: base = ". " + ShellQuote.path(local)
             }
+            // 參數（$1、$2…）：和檔案拼塊一樣可以用萬用字元；- 開頭的照原樣傳（script 自己處理選項，例如 getopts）
+            let arguments = cleanedPaths.map { pathArgument($0) }
+            return arguments.isEmpty ? base : base + " " + arguments.joined(separator: " ")
         }
     }
 

@@ -75,7 +75,7 @@ func connect() async throws -> SSHConnection {
         check(block(k).usesWildcards && block(k).hasWildcardPath && plain(block(k)).hasWildcardPath && !b(k) { $0.paths = ["a[", ""] }.hasWildcardPath, "\(k.title)：hasWildcardPath")
     }
     same(touch("a*").command, "touch 'a*'", "建立空檔案：不展開")
-    check(BlockKind.allCases.filter { Block(kind: $0).usesWildcards }.count == 13 && !touch("a*").hasWildcardPath, "只有 13 種拼塊可以用萬用字元（第 20 章加了 find、壓縮、解壓縮，第 21 章加了修改檔案內容，第 23 章加了變更權限）")
+    check(BlockKind.allCases.filter { Block(kind: $0).usesWildcards }.count == 14 && !touch("a*").hasWildcardPath, "只有 14 種拼塊可以用萬用字元（第 20 章加了 find、壓縮、解壓縮，第 21 章加了修改檔案內容，第 23 章加了變更權限，第 25 章加了 script 的參數）")
     check(Block(kind: .remove).expandWildcards && !Block(kind: .text).expandFiles, "預設值")
     same(rm("[", "a[b").command, "rm '[' 'a[b'", "不完整的 [：一般字元")
     same(ls("-*").command, "ls -- -*", "- 開頭")
