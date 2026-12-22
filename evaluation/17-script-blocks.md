@@ -52,6 +52,14 @@ inkling 的程式和規格逐行相同，驗收第一次就全過。
 
 畫面上沒有操作的：chmod 的誰與設成（=）、`.`、用 bash 執行、source 的改變／移除與 cd、管線裡的 source。這些由 `vt-script-blocks` 驗收。
 
+## 第 24 章（2026-12-22，沒有新拼塊）
+
+第 24 章 scripting loops 的 6 題都是寫 script（for、while、until、if）。使用者決定這一章不加拼塊，只用現有的「輸入文字」「存到檔案」「執行 script」完成，沒有交給 inkling。
+
+- `vt-exercises 24` 6/6；`vt-script-blocks` 加上第 2b 節（拼塊重組 6 題逐字相同、在伺服器上執行）與第 5b 節（用工作區做完 6 題），共 **88 項**全過。
+- 第 2 題輸出 17000 行，工作區的紀錄超過 20 萬字時會截斷（App 原本的設計，避免畫面卡住），所以第 5b 節只檢查開頭、結束碼與截斷的說明。
+- 題目見 [`exercises/chapter24.md`](../exercises/chapter24.md)。
+
 ## 結論
 
 - 這一章最難的是 source：App 的每個指令都是新的 `bash -c`，事先不知道 script 會設定哪些變數。核心改成執行前記下全部變數、結束時比對，結果由 bash 決定，所以管線裡的 source 不會記住，和真的 shell 相同。

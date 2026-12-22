@@ -3,6 +3,7 @@
 // 1. 用拼塊重組第 23 章 7 題，逐字比對，並在測試伺服器上執行、套用同一套檢查
 // 2. 每一種選項的指令、不能執行的設定、分類
 // 3. 用 App 的 WorkspaceModel 做完 7 題，以及 source 改變、匯出、移除變數與 cd，管線與直接執行不會記住
+// 4. 第 24 章（for、while、until、if 的 script）6 題：沒有新拼塊，用「輸入文字」「存到檔案」「執行 script」完成
 import AppKit
 import Foundation
 import VisualTerminalCore
@@ -20,7 +21,9 @@ func chmod(_ p: String..., who: ModeWho = .unspecified, op: ModeOperation = .add
 func script(_ p: String, _ mode: ScriptMode = .direct) -> Block { b(.runScript) { $0.path = p; $0.scriptMode = mode } }
 func unset(_ n: String) -> Block { b(.variable) { $0.variableMode = .unset; $0.variableName = n } }
 func set(_ n: String, _ v: String) -> Block { b(.variable) { $0.variableName = n; $0.variableValue = v } }
-func cd(_ p: String) -> Block { b(.changeDirectory) { if p == "~" { $0.target = .home } else { $0.target = .path; $0.path = p } } }
+func cd(_ p: String) -> Block { b(.changeDirectory) { if p == "~" { $0.target = .home } else if p == ".." { $0.target = .parent } else { $0.target = .path; $0.path = p } } }
+func touch(_ p: String...) -> Block { b(.touchFile) { $0.paths = p } }
+func rm(_ p: String...) -> Block { b(.remove) { $0.paths = p } }
 
 let second = "#!/bin/bash\nvar33=300\nvar42=400\necho $var33 $var42"
 let commented = "#!/bin/bash\n# script to test variables and sourcing\n# define two variables\nvar33=300\nvar42=400\n# output the value of these variables\necho $var33 $var42"
@@ -35,7 +38,21 @@ let chapter23Blocks: [String: [[Block]]] = [
     "7": [[text(commented), save("second.bash")], [script("second.bash")], [script("second.bash", .trace)]],
 ]
 
+/// 第 24 章：script 的內容就是課本解答（第 6 題修正 echo 的位置，見題目的說明），用「輸入文字」存檔再用 bash 執行
+func chapter24Blocks(_ label: String) -> [[Block]] {
+    let ex = chapter24.exercises.first { $0.label == label }!
+    let name = ["1": "for.bash", "2": "seq.bash", "3": "while.bash", "4": "until.bash", "5": "count.bash", "6": "count.bash"][label]!
+    let write = [text(ex.bookSolution), save(name)], run = [script(name, .bash)]
+    switch label {
+    case "1": return [[cd("loops")], write, run]
+    case "5": return [write, [touch("a.txt", "b.txt", "c.txt")], run, [rm("a.txt", "b.txt", "c.txt")], run]
+    case "6": return [write, run, [touch("a.txt", "b.txt")], run, [cd("..")]]
+    default: return [write, run]
+    }
+}
+
 func step(from blocks: [Block]) -> ExerciseStep? {
+    if blocks.count == 1, case .cd(let t)? = blocks[0].directoryAction { return .cd(t) }
     guard let c = pipelineRunCommand(blocks) else { return nil }
     if pipelineSources(blocks) { return .source(c) }
     let names = pipelineVariableNames(blocks)
@@ -61,6 +78,18 @@ func connect() async throws -> SSHConnection {
     let conn = try await connect()
     for r in try await runChapter(Chapter(number: 23, title: chapter23.title, setup: chapter23.setup, teardown: chapter23.teardown, exercises: derived), on: conn) {
         check(r.passed, "第 \(r.exercise.label) 題 \(r.exercise.questionZh)" + (r.passed ? "" : "：\(r.failures)"))
+    }
+
+    print("\n== 2b. 第 24 章：拼塊組出的操作和題目逐字相同，並在測試伺服器上執行")
+    var derived24: [Exercise] = []
+    for ex in chapter24.exercises {
+        let steps = chapter24Blocks(ex.label).compactMap(step(from:))
+        let got = steps.map(\.description), want = ex.steps.map(\.description)
+        check(got == want, "第 \(ex.label) 題" + (got == want ? "" : "：\(got)（應為 \(want)）"))
+        derived24.append(Exercise(ex.label, ex.question, zh: ex.questionZh, book: ex.bookSolution, steps: steps, note: ex.note, check: ex.check))
+    }
+    for r in try await runChapter(Chapter(number: 24, title: chapter24.title, setup: chapter24.setup, teardown: chapter24.teardown, exercises: derived24), on: conn) {
+        check(r.passed, "第 24 章第 \(r.exercise.label) 題 \(r.exercise.questionZh)" + (r.passed ? "" : "：\(r.failures)"))
     }
 
     print("\n== 3. 指令")
@@ -135,6 +164,25 @@ func connect() async throws -> SSHConnection {
         check(problems.isEmpty, "第 \(ex.label) 題" + (problems.isEmpty ? "" : "：\(problems)"))
         if ex.label == "5" { check(value(m, "var33")?.value == "300" && value(m, "var42")?.value == "400", "source 之後畫面的變數有 var33、var42") }
     }
+
+    print("\n== 5b. 用工作區做完第 24 章")
+    check(try await conn.runCollecting("cd && { " + chapter24.setup + "; }").exitCode == 0, "建立 loops")
+    for ex in chapter24.exercises {
+        var results: [StepResult] = []
+        for line in chapter24Blocks(ex.label) {
+            if let e = await perform(m, line) { results.append(StepResult(step: step(from: line)!, output: e.output, exitCode: e.exitCode)) }
+            else if line.count == 1, line[0].kind == .changeDirectory { results.append(StepResult(step: step(from: line)!)) }
+        }
+        var problems = results.count == ex.steps.count ? [] : ["結果 \(results.count) 個（應為 \(ex.steps.count)）"]
+        if problems.isEmpty, ex.label == "2" {
+            // 紀錄每一筆最多保留 200,000 字（App 的設計，避免畫面卡住）；17000 行約 65 萬字，所以只看開頭與截斷的說明，完整內容由第 2b 節在伺服器上檢查
+            let out = results[1].output
+            if !(out.hasPrefix("Counting from 1 to 17000, now at 1\n") && out.hasSuffix("…（輸出過長，已截斷）") && results[1].exitCode == 0) { problems = ["\(out.prefix(40))…\(out.suffix(20))"] }
+        } else if problems.isEmpty { problems = try await ex.check(ExerciseContext(session: shell, results: results)) }
+        check(problems.isEmpty, "第 24 章第 \(ex.label) 題" + (ex.label == "2" ? "（紀錄超過 20 萬字時截斷）" : "") + (problems.isEmpty ? "" : "：\(problems)"))
+    }
+    let cleaned = try await conn.runCollecting("cd && " + chapter24.teardown).exitCode == 0
+    check(m.cwdDisplay == "~" && cleaned, "回到家目錄、清理")
 
     print("\n== 6. source 的各種改變")
     _ = await perform(m, [set("gone", "1")])
