@@ -60,6 +60,13 @@ inkling 的程式和規格逐行相同，驗收第一次就全過。
 - 第 2 題輸出 17000 行，工作區的紀錄超過 20 萬字時會截斷（App 原本的設計，避免畫面卡住），所以第 5b 節只檢查開頭、結束碼與截斷的說明。
 - 題目見 [`exercises/chapter24.md`](../exercises/chapter24.md)。
 
+## 第 26 章（2026-12-23，沒有新拼塊）
+
+第 26 章 more scripting 的 5 題（read 兩個數字用 let 計算、範圍檢查、恭喜、shopt nocasematch 的 case、看 /etc/init.d 的系統 script）同樣只用現有拼塊完成，沒有交給 inkling。
+
+- `vt-exercises 26` 5/5；`vt-script-blocks` 加上第 2d 節（拼塊重組 5 題逐字相同、在伺服器上執行）與第 5d 節（用工作區做完 5 題，兩次 read 一行一行回答），共 **124 項**全過。
+- 題目見 [`exercises/chapter26.md`](../exercises/chapter26.md)。
+
 ## 結論
 
 - 這一章最難的是 source：App 的每個指令都是新的 `bash -c`，事先不知道 script 會設定哪些變數。核心改成執行前記下全部變數、結束時比對，結果由 bash 決定，所以管線裡的 source 不會記住，和真的 shell 相同。

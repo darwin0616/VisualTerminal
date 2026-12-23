@@ -7,7 +7,7 @@
 - 擷取到的結果可以：留在畫面上的輸出紀錄、存成 app 內的筆記、存回遠端伺服器的檔案（需確認）、把拼好的指令存起來下次一鍵執行。
 
 > 開發中。目前完成：SSH 核心、SSH 登入畫面、docker 拼塊工作區（管線、輸出紀錄）、「這台 Mac」（本機 zsh）、目錄與說明拼塊、檔案與文字拼塊（共 26 種，記住目前位置）、終端機分頁（⌘T，可同時執行）、dd／od／終端機裝置拼塊（共 29 種，終端機裝置用 pty）、Shell 設定拼塊（共 33 種：別名、set -x、type／which、拆解參數）與執行中的鍵盤輸入（回答 rm -i）、一行多個指令與背景執行（共 38 種：; && || &、sleep）、變數、子 shell 與 PS1 提示字元（共 41 種）、內嵌 $( ) 與 set -u（共 43 種）、歷史紀錄與重複執行（共 45 種，輸出紀錄可以放回拼塊）、萬用字元 * ? [ ] 與刪除前列出符合的檔案、錯誤訊息（2>、2>&1）與保護檔案（noclobber）（共 47 種）、過濾拼塊 cut／tr／comm／tee 與 who、ifconfig（共 53 種）、find／locate／updatedb／gzip／bzip2／date／cal（共 60 種）、正規表示式（grep -G／-E／-P／-w、sed 分組、sed -i、rename g／i／-n、!…:s/舊/新，共 61 種）、script（chmod、./、bash -x、source、參數與執行中輸入，共 63 種）。
-> 進行中：以 *Linux Fundamentals*（linuxfun）課本的練習題為驗收標準擴充拼塊；第 8～21、23～25 章共 184 題（第 22 章 vi 跳過；第 24 章用現有拼塊完成）已能用拼塊完成（[`exercises/`](exercises/)）。
+> 進行中：以 *Linux Fundamentals*（linuxfun）課本的練習題為驗收標準擴充拼塊；第 8～21、23～26 章共 189 題（第 22 章 vi 跳過；第 24、26 章用現有拼塊完成）已能用拼塊完成（[`exercises/`](exercises/)）。
 
 ## 開發環境
 

@@ -5,6 +5,7 @@
 // 3. 用 App 的 WorkspaceModel 做完 7 題，以及 source 改變、匯出、移除變數與 cd，管線與直接執行不會記住
 // 4. 第 24 章（for、while、until、if 的 script）6 題：沒有新拼塊，用「輸入文字」「存到檔案」「執行 script」完成
 // 5. 第 25 章（參數、read、設定檔）4 題：「執行 script」的參數欄位（paths），執行時用鍵盤回答 read
+// 6. 第 26 章（let、case、shopt nocasematch）5 題：沒有新拼塊，read 有兩次時一行一行回答
 import AppKit
 import Foundation
 import VisualTerminalCore
@@ -74,6 +75,24 @@ func chapter25Ops(_ label: String) -> [Op25] {
                      Op25(blocks: [edit("check.conf", "logging=yes", "logging=no")]), ask("a.txt"), Op25(blocks: [read("/tmp/params.log")]), Op25(blocks: [cd("..")])]
     }
 }
+/// 第 26 章：script 用 bash 執行，read 的回答用 \n 分隔（每一行送一次）
+func chapter26Ops(_ label: String) -> [Op25] {
+    let ex = chapter26.exercises.first { $0.label == label }!
+    func write(_ name: String) -> Op25 { Op25(blocks: [text(scriptText(ex, name)), save(name)]) }
+    func ask(_ name: String, _ answers: String..., fail: Bool = false) -> Op25 {
+        Op25(blocks: [b(.runScript) { $0.path = name; $0.scriptMode = .bash }], input: answers.joined(separator: "\n"), mayFail: fail)
+    }
+    switch label {
+    case "1": return [Op25(blocks: [cd("more")]), write("sum.bash"), ask("sum.bash", "5", "2")]
+    case "2": return [write("sum.bash"), ask("sum.bash", "5", "2"), ask("sum.bash", "500", fail: true), ask("sum.bash", "5", "0", fail: true)]
+    case "3": return [write("sum.bash"), ask("sum.bash", "2", "2"), ask("sum.bash", "5", "2")]
+    case "4": return [write("animals.bash"), ask("animals.bash", "LION"), ask("animals.bash", "Dog"), ask("animals.bash", "unicorn")]
+    default: return [Op25(blocks: [b(.listDirectory) { $0.paths = ["/etc/init.d"] }]),
+                     Op25(blocks: [read("/etc/init.d/ssh"), b(.search) { $0.text = "case \"$1\" in"; $0.ignoreCase = false }]),
+                     Op25(blocks: [cd("..")]), Op25(blocks: [b(.listDirectory) { $0.showAll = true }])]
+    }
+}
+
 func step(from op: Op25) -> ExerciseStep? {
     guard let s = step(from: op.blocks) else { return nil }
     let plain: ExerciseStep
@@ -132,6 +151,18 @@ func connect() async throws -> SSHConnection {
     }
     for r in try await runChapter(Chapter(number: 25, title: chapter25.title, setup: chapter25.setup, teardown: chapter25.teardown, exercises: derived25), on: conn) {
         check(r.passed, "第 25 章第 \(r.exercise.label) 題 \(r.exercise.questionZh)" + (r.passed ? "" : "：\(r.failures)"))
+    }
+
+    print("\n== 2d. 第 26 章：拼塊組出的操作和題目逐字相同，並在測試伺服器上執行")
+    var derived26: [Exercise] = []
+    for ex in chapter26.exercises {
+        let steps = chapter26Ops(ex.label).compactMap(step(from:))
+        let got = steps.map(\.description), want = ex.steps.map(\.description)
+        check(got == want, "第 \(ex.label) 題" + (got == want ? "" : "：\(got)（應為 \(want)）"))
+        derived26.append(Exercise(ex.label, ex.question, zh: ex.questionZh, book: ex.bookSolution, steps: steps, note: ex.note, check: ex.check))
+    }
+    for r in try await runChapter(Chapter(number: 26, title: chapter26.title, setup: chapter26.setup, teardown: chapter26.teardown, exercises: derived26), on: conn) {
+        check(r.passed, "第 26 章第 \(r.exercise.label) 題 \(r.exercise.questionZh)" + (r.passed ? "" : "：\(r.failures)"))
     }
 
     print("\n== 3. 指令")
@@ -202,7 +233,10 @@ func connect() async throws -> SSHConnection {
     m.run()
     await waitFor(10) { m.acceptsInput || !m.isRunning }
     guard m.acceptsInput else { print("   沒有開放輸入"); return nil }
-    m.sendInput(text)
+    for answer in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        m.sendInput(String(answer))
+        try? await Task.sleep(for: .milliseconds(200))   // 像使用者一行一行回答
+    }
     m.endInput()
     await waitFor(20) { !m.isRunning }
     guard m.log.count == before + 1, let e = m.log.last, !e.running else { return nil }
@@ -261,6 +295,22 @@ func connect() async throws -> SSHConnection {
     }
     let cleaned25 = try await conn.runCollecting("cd && " + chapter25.teardown).exitCode == 0
     check(m.cwdDisplay == "~" && cleaned25, "回到家目錄、清理")
+
+    print("\n== 5d. 用工作區做完第 26 章（read 的回答一行一行送出）")
+    check(try await conn.runCollecting("cd && { " + chapter26.setup + "; }").exitCode == 0, "建立 more")
+    for ex in chapter26.exercises {
+        var results: [StepResult] = []
+        for op in chapter26Ops(ex.label) {
+            let e = op.input == nil ? await perform(m, op.blocks) : await answer(m, op.blocks, op.input!)
+            if let e { results.append(StepResult(step: step(from: op)!, output: e.output, exitCode: e.exitCode)) }
+            else if op.blocks.count == 1, op.blocks[0].kind == .changeDirectory { results.append(StepResult(step: step(from: op)!)) }
+        }
+        var problems = results.count == ex.steps.count ? [] : ["結果 \(results.count) 個（應為 \(ex.steps.count)）"]
+        if problems.isEmpty { problems = try await ex.check(ExerciseContext(session: shell, results: results)) }
+        check(problems.isEmpty, "第 26 章第 \(ex.label) 題" + (problems.isEmpty ? "" : "：\(problems)"))
+    }
+    let cleaned26 = try await conn.runCollecting("cd && " + chapter26.teardown).exitCode == 0
+    check(m.cwdDisplay == "~" && cleaned26, "回到家目錄、清理")
 
     print("\n== 6. source 的各種改變")
     _ = await perform(m, [set("gone", "1")])
