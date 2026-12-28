@@ -39,6 +39,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     case findFiles, locateFiles, updateIndex, compress, decompress, showDate, calendar
     case editFile
     case changeMode, runScript
+    case userIdentity, addUser
 
     var id: String { rawValue }
 
@@ -62,6 +63,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .editFile: return .file
         case .changeMode: return .file
         case .runScript: return .shell
+        case .userIdentity, .addUser: return .source
         }
     }
 
@@ -75,7 +77,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
              .variable, .listVariables, .childShell,
              .onlineUsers, .networkInfo,
              .findFiles, .locateFiles, .updateIndex, .compress, .decompress, .showDate, .calendar,
-             .editFile, .changeMode, .runScript:
+             .editFile, .changeMode, .runScript, .userIdentity, .addUser:
             return true
         case .wait: return true
         default: return false
@@ -92,7 +94,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
     var isWrite: Bool {
         switch self {
         case .makeDirectory, .removeDirectory, .saveToFile, .download, .touchFile, .copy, .move, .remove, .rename, .copyBytes,
-             .updateIndex, .compress, .decompress, .editFile, .changeMode: return true
+             .updateIndex, .compress, .decompress, .editFile, .changeMode, .addUser: return true
         default: return false
         }
     }
@@ -207,7 +209,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .translate: return "轉換字元（tr）"
         case .compareLines: return "比較清單（comm）"
         case .tee: return "同時存檔（tee）"
-        case .onlineUsers: return "登入的使用者（who）"
+        case .onlineUsers: return "登入的使用者"
         case .networkInfo: return "網路設定"
         case .findFiles: return "尋找檔案（find）"
         case .locateFiles: return "快速尋找（locate）"
@@ -219,6 +221,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .editFile: return "修改檔案內容（sed -i）"
         case .changeMode: return "變更權限（chmod）"
         case .runScript: return "執行 script"
+        case .userIdentity: return "我的帳號"
+        case .addUser: return "新增帳號（useradd）"
         }
     }
 
@@ -287,6 +291,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .editFile: return "pencil.and.list.clipboard"
         case .changeMode: return "lock.open"
         case .runScript: return "scroll"
+        case .userIdentity: return "person.crop.circle"
+        case .addUser: return "person.badge.plus"
         }
     }
 
@@ -343,7 +349,7 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .translate: return "把字元換成別的、刪除，或把連續重複的變成一個"
         case .compareLines: return "和另一個檔案比較，找出相同或不同的行（兩邊都要先排序）"
         case .tee: return "把中間的結果存到檔案，同時繼續往下傳"
-        case .onlineUsers: return "列出目前登入這台伺服器的使用者"
+        case .onlineUsers: return "列出目前登入這台伺服器的使用者（who），或加上他們正在執行的指令（w）"
         case .networkInfo: return "顯示網路介面與 IP 位址（ifconfig、ip）"
         case .findFiles: return "依名稱、類型、時間找檔案，可以對每個檔案執行動作"
         case .locateFiles: return "用索引找檔案，很快，但找不到剛建立的檔案"
@@ -355,6 +361,8 @@ enum BlockKind: String, CaseIterable, Identifiable, Sendable {
         case .editFile: return "直接在檔案裡取代文字，不用另外存檔"
         case .changeMode: return "讓檔案可以執行（+x），或改變誰可以讀寫"
         case .runScript: return "執行寫好的 script，或用 source 讓它改變目前的 shell"
+        case .userIdentity: return "顯示自己的帳號名稱（whoami），或帳號的編號與群組（id）"
+        case .addUser: return "在伺服器上新增一個帳號（需要 root 權限，一般帳號會失敗）"
         }
     }
 }

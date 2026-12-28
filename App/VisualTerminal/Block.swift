@@ -114,6 +114,9 @@ struct Block: Identifiable, Equatable, Sendable {
     var modeWrite = false                      // 變更權限：寫入（w）
     var modeExecute = true                     // 變更權限：執行（x）
     var scriptMode: ScriptMode = .direct       // 執行 script：執行方式
+    var identityTool: IdentityTool = .whoami   // 我的帳號：whoami 或 id
+    var usersTool: UsersTool = .who            // 登入的使用者：who 或 w
+    var userName = ""                          // 我的帳號（id）與新增帳號：帳號名稱
 
     init(kind: BlockKind) {
         self.id = UUID()

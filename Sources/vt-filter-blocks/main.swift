@@ -132,7 +132,7 @@ func kinds(_ m: [Block]) -> [BlockKind] { m.map(\.kind) }
     let k = Array(BlockKind.allCases.prefix(53)), new = Array(k.suffix(6))
     check(k.count == 53 && new == [.cutColumns, .translate, .compareLines, .tee, .onlineUsers, .networkInfo], "共 53 種，新的 6 種在最後")
     check(new.map(\.category) == [.filter, .filter, .filter, .filter, .source, .source] && new.map(\.isSource) == [false, false, false, false, true, true] && new.allSatisfy { !$0.isWrite && !$0.isSink && !$0.isSession && !$0.isAlone }, "分類與性質")
-    check(new.map(\.title) == ["取出欄位（cut）", "轉換字元（tr）", "比較清單（comm）", "同時存檔（tee）", "登入的使用者（who）", "網路設定"], "名稱")
+    check(new.map(\.title) == ["取出欄位（cut）", "轉換字元（tr）", "比較清單（comm）", "同時存檔（tee）", "登入的使用者", "網路設定"], "名稱（第 27 章加上 w 後，登入的使用者拿掉（who））")
     check(k.filter(\.writesFile) == k.filter { $0.isWrite || $0 == .tee } && k.filter(\.writesFile).count == k.filter(\.isWrite).count + 1, "writesFile")
     check(new.allSatisfy { !$0.summary.isEmpty && NSImage(systemSymbolName: $0.symbol, accessibilityDescription: nil) != nil }, "說明與圖示")
     check(TranslateMode.allCases.map(\.title) == ["換成", "刪除（-d）", "只保留（-cd）", "合併重複（-s）"] && CompareMode.allCases.count == 4 && CountMode.allCases.count == 4 && UniqueMode.allCases.count == 3 && ContextMode.allCases.count == 4 && NetworkTool.allCases.map(\.title) == ["ifconfig", "ip addr"], "選項")

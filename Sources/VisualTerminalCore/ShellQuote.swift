@@ -150,3 +150,14 @@ extension ShellQuote {
         return path(plain) == plain ? s : path(s)
     }
 }
+
+extension ShellQuote {
+    /// 帳號名稱（第 27 章 `id valentina`、`useradd valentina`）：小寫英文字母或 `_` 開頭，
+    /// 之後是小寫英文字母、數字、`_`、`-`，最多 32 個字（Debian useradd 預設的規則）。
+    /// 符合時不需要加引號，也不會被當成選項（不會是 `-` 開頭）。
+    public static func isValidUserName(_ name: String) -> Bool {
+        guard let first = name.unicodeScalars.first, name.unicodeScalars.count <= 32,
+              ("a"..."z").contains(first) || first == "_" else { return false }
+        return name.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_" || $0 == "-" }
+    }
+}

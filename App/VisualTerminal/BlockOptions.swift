@@ -471,3 +471,29 @@ enum ScriptMode: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+enum IdentityTool: String, CaseIterable, Identifiable, Sendable {
+    case whoami, id
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .whoami: return "帳號名稱（whoami）"
+        case .id: return "編號與群組（id）"
+        }
+    }
+}
+
+enum UsersTool: String, CaseIterable, Identifiable, Sendable {
+    case who, w
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .who: return "登入的使用者（who）"
+        case .w: return "加上正在執行的指令（w）"
+        }
+    }
+}

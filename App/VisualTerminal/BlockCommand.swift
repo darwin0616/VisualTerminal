@@ -405,7 +405,10 @@ extension Block {
             guard !p.isEmpty else { return nil }
             return "tee" + (append ? " -a" : "") + (p.hasPrefix("-") ? " --" : "") + " " + ShellQuote.path(p)
         case .onlineUsers:
-            return "who"
+            switch usersTool {
+            case .who: return "who"
+            case .w: return "w"
+            }
         case .networkInfo:
             switch networkTool {
             case .ifconfig: return "/sbin/ifconfig"
@@ -515,6 +518,22 @@ extension Block {
             // 參數（$1、$2…）：和檔案拼塊一樣可以用萬用字元；- 開頭的照原樣傳（script 自己處理選項，例如 getopts）
             let arguments = cleanedPaths.map { pathArgument($0) }
             return arguments.isEmpty ? base : base + " " + arguments.joined(separator: " ")
+        case .userIdentity:
+            switch identityTool {
+            case .whoami:
+                return "whoami"
+            case .id:
+                // 帳號名稱空白：顯示自己；有寫：顯示那個帳號（不存在時 id 會說 no such user）
+                let name = userName.trimmingCharacters(in: .whitespaces)
+                if name.isEmpty { return "id" }
+                guard ShellQuote.isValidUserName(name) else { return nil }
+                return "id " + name
+            }
+        case .addUser:
+            let name = userName.trimmingCharacters(in: .whitespaces)
+            guard ShellQuote.isValidUserName(name) else { return nil }
+            // 一般帳號的 PATH 沒有 /usr/sbin（課本：useradd: command not found），所以寫完整路徑
+            return "/usr/sbin/useradd " + name
         }
     }
 

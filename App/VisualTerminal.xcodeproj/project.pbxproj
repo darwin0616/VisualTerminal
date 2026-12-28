@@ -29,6 +29,7 @@
 		6EC9F4C19241617D54D3C179 /* Chapter23Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50625356AA7DE1518F3B3038 /* Chapter23Tour.swift */; };
 		9F6F5F71D4CBB2741B2A48E7 /* Chapter17Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE43F169E96EAC88B6F6B3D5 /* Chapter17Tour.swift */; };
 		A7A546934ED0303A54C37DAB /* Chapter25Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCBA5B9E44D84474C6E519F4 /* Chapter25Tour.swift */; };
+		AB5EA35C4AF8222C42C1E2EE /* BlockSubControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = D69065514C40CA8648C278F0 /* BlockSubControls.swift */; };
 		ABDE398EA358D19257D62267 /* VisualTerminalCore in Frameworks */ = {isa = PBXBuildFile; productRef = 76209367838D140658006EB0 /* VisualTerminalCore */; };
 		BACF9939C1C269A446A5E469 /* WorkspaceTour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13088A338A79AEFDC0DE74E8 /* WorkspaceTour.swift */; };
 		BD479146ED7E3EE07B849D9A /* Chapter20Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F67C8D7BC93B1B8F5ED25BE /* Chapter20Tour.swift */; };
@@ -45,6 +46,7 @@
 		EA082C9CE7D4863580AE482D /* Chapter15Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB8BE147869889CD4F373F0 /* Chapter15Tour.swift */; };
 		ECCF27477EE5D75331E987B8 /* WorkspaceTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 196A194390F1A929F3D7C7FE /* WorkspaceTabs.swift */; };
 		F16513CC5F2E2A574E0C7099 /* ConnectedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA028E74C3770793B6E8B9C /* ConnectedView.swift */; };
+		F940A3A5BD2EFD5B986260A0 /* Chapter27Tour.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09CE2F7FE7EED17B16E63AA8 /* Chapter27Tour.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +60,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		09CE2F7FE7EED17B16E63AA8 /* Chapter27Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter27Tour.swift; sourceTree = "<group>"; };
 		13088A338A79AEFDC0DE74E8 /* WorkspaceTour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceTour.swift; sourceTree = "<group>"; };
 		196A194390F1A929F3D7C7FE /* WorkspaceTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceTabs.swift; sourceTree = "<group>"; };
 		24A9D2F97320141475272D50 /* Chapter9_10Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter9_10Tour.swift; sourceTree = "<group>"; };
@@ -90,6 +93,7 @@
 		B36C01A746F7757212DADBAD /* WorkspaceModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceModel.swift; sourceTree = "<group>"; };
 		B3E779424899875149AB4DC5 /* Chapter13Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter13Tour.swift; sourceTree = "<group>"; };
 		BF659E392C61D8A8027CF899 /* Block.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Block.swift; sourceTree = "<group>"; };
+		D69065514C40CA8648C278F0 /* BlockSubControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockSubControls.swift; sourceTree = "<group>"; };
 		D6B426753451256CA52432F0 /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
 		DAF7DF4E212C86790A52C7BD /* ScreenshotTour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTour.swift; sourceTree = "<group>"; };
 		DCBA5B9E44D84474C6E519F4 /* Chapter25Tour.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chapter25Tour.swift; sourceTree = "<group>"; };
@@ -131,6 +135,7 @@
 				8B9E45056FA8B4430A80184E /* Chapter21Tour.swift */,
 				50625356AA7DE1518F3B3038 /* Chapter23Tour.swift */,
 				DCBA5B9E44D84474C6E519F4 /* Chapter25Tour.swift */,
+				09CE2F7FE7EED17B16E63AA8 /* Chapter27Tour.swift */,
 				7B1107FCED105BA5E4C96C94 /* InputSource.swift */,
 				29B1EDBD8C83206CB4550594 /* LocalMacTour.swift */,
 				DAF7DF4E212C86790A52C7BD /* ScreenshotTour.swift */,
@@ -149,6 +154,7 @@
 				4FA127ACE4B50F8D725D0F58 /* BlockKind.swift */,
 				AA424465DCF8732D2988AED5 /* BlockOptions.swift */,
 				65A8457903A7E0E0DAB10EC3 /* BlockPaletteView.swift */,
+				D69065514C40CA8648C278F0 /* BlockSubControls.swift */,
 				4DA028E74C3770793B6E8B9C /* ConnectedView.swift */,
 				D6B426753451256CA52432F0 /* ConnectView.swift */,
 				FA2E5971D1E8AD4BE68049CA /* Info.plist */,
@@ -284,6 +290,7 @@
 				3C218A8922D91EE4FB960469 /* BlockKind.swift in Sources */,
 				3A229F42941824B8E101E051 /* BlockOptions.swift in Sources */,
 				4093A2BE64CA6C39C005F1C4 /* BlockPaletteView.swift in Sources */,
+				AB5EA35C4AF8222C42C1E2EE /* BlockSubControls.swift in Sources */,
 				E9CC0C31BE988F131246BD84 /* ConnectView.swift in Sources */,
 				F16513CC5F2E2A574E0C7099 /* ConnectedView.swift in Sources */,
 				60C1BB4F7EB61C9BC22A345C /* OutputLogView.swift in Sources */,
@@ -315,6 +322,7 @@
 				1BC713CAB421DDF63E53087E /* Chapter21Tour.swift in Sources */,
 				6EC9F4C19241617D54D3C179 /* Chapter23Tour.swift in Sources */,
 				A7A546934ED0303A54C37DAB /* Chapter25Tour.swift in Sources */,
+				F940A3A5BD2EFD5B986260A0 /* Chapter27Tour.swift in Sources */,
 				57DEDCAB110D34CC84C67734 /* Chapter8Tour.swift in Sources */,
 				0A2C514D9CF10A69ABA84496 /* Chapter9_10Tour.swift in Sources */,
 				31388E4651C306F51F53368B /* InputSource.swift in Sources */,

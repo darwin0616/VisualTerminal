@@ -77,3 +77,4 @@ inkling 不需要自己實作 SSH：system prompt（[`prompts/macos-v1.txt`](../
 | [16](16-regex-blocks.md) | 正規表示式拼塊（linuxfun 第 21 章例子 11 題），拆成 4 步 | 每步 1 輪 | **72/72**，11 題全過 | 1 處小修正 | 約 74 分鐘 |
 | [17](17-script-blocks.md) | script 拼塊（linuxfun 第 23 章 7 題），拆成 4 步 | 每步 1 輪 | **68/68**，7 題全過 | 0 次 | 約 73 分鐘 |
 | [18](18-script-parameters.md) | script 的參數與執行中輸入（linuxfun 第 25 章 4 題），拆成 3 步 | 每步 1 輪（3 個檔案一步時 GPU 記憶體不足 3 次） | **107/107**，4 題全過 | 0 次 | 約 44 分鐘 |
+| [19](19-users.md) | 帳號資訊（linuxfun 第 27 章 5 題，su、sudo 先跳過），拆成 3 步 | 每步 1 輪（19c 檔案太大 GPU 記憶體不足 2 次，拆檔後成功） | **52/52**，5 題全過 | 1 次 | 約 57 分鐘 |
